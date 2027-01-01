@@ -63,7 +63,7 @@ public sealed class DailyCheckRepository(IDbContextFactory<TinapayanBMSDbContext
         }
         catch (DbUpdateException ex)
         {
-            throw new BusinessRuleException("The day was reviewed on another PC just now.", ex);
+            throw new BusinessRuleException("The day was reviewed on another computer just now.", ex);
         }
     }
 }

@@ -32,7 +32,7 @@ public sealed class RequisitionRepository(IDbContextFactory<TinapayanBMSDbContex
     {
         await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
         var plan = await dbContext.SavedPlans.AsNoTracking().SingleOrDefaultAsync(p => p.Id == savedPlanId, cancellationToken)
-            ?? throw new BusinessRuleException("That schedule is no longer there.");
+            ?? throw new BusinessRuleException("That schedule no longer exists.");
         var requirement = await dbContext.MaterialRequirements.AsNoTracking().Include(r => r.Lines)
             .SingleOrDefaultAsync(r => r.SavedPlanId == plan.Id && r.ScheduleRevision == plan.Revision, cancellationToken);
         RequisitionRules.EnsureCanIssue(plan, requirement);
@@ -122,7 +122,7 @@ public sealed class RequisitionRepository(IDbContextFactory<TinapayanBMSDbContex
         await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
         await dbContext.MaterialRequisitions.Where(r => r.Id == id).ExecuteUpdateAsync(
             set => set.SetProperty(r => r.WarehouseStatus, nameof(MmsRequisitionStatus.Cancelled))
-                .SetProperty(r => r.WarehouseReason, "TinapayanMMS doesn't have it any more.").SetProperty(r => r.WarehouseReadAt, at),
+                .SetProperty(r => r.WarehouseReason, "TinapayanMMS no longer has it.").SetProperty(r => r.WarehouseReadAt, at),
             cancellationToken);
     }
 
@@ -194,7 +194,7 @@ public sealed class RequisitionRepository(IDbContextFactory<TinapayanBMSDbContex
         var at = RequisitionRules.StepOf(requisition);
         if (at != step)
         {
-            throw new BusinessRuleException($"{RequisitionRules.NameOf(requisition)} is {RequisitionRules.StepText(at).ToLowerInvariant()}, so that can't be done to it now.");
+            throw new BusinessRuleException($"{RequisitionRules.NameOf(requisition)} is {RequisitionRules.StepText(at).ToLowerInvariant()}, so that cannot be done to it now.");
         }
     }
 
@@ -202,7 +202,7 @@ public sealed class RequisitionRepository(IDbContextFactory<TinapayanBMSDbContex
     {
         var requisition = await dbContext.MaterialRequisitions.Include(r => r.Lines).Include(r => r.Releases).AsSplitQuery()
             .SingleOrDefaultAsync(r => r.Id == id, cancellationToken)
-            ?? throw new BusinessRuleException("That requisition is no longer there.");
+            ?? throw new BusinessRuleException("That requisition no longer exists.");
         Sort(requisition);
         return requisition;
     }

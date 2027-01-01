@@ -1,13 +1,13 @@
 <#
 .SYNOPSIS
 Checks the app's window before an install: the smoke run, a soak run for anything left alive, the close question, and
-the log, on a scratch copy of the shop's data.
+the log, on a scratch copy of the business's data.
 
 .DESCRIPTION
 The window's checks no test makes (the suite never opens the app's window), run by hand before an install, as
 TinapayanRMS's Test-Window does:
 
-1. A scratch copy of the shop's data, tinapayanbms_window, made from the database the app uses (-Source) with CREATE
+1. A scratch copy of the business's data, tinapayanbms_window, made from the database the app uses (-Source) with CREATE
    DATABASE ... TEMPLATE, never the database itself. Nothing may be connected to it meanwhile: close TinapayanBMS on every
    PC first. The app brings the copy to its own version as it opens, after a Before update backup.
 2. The Debug app started on it signed in (TINAPAYANBMS_SIGNED_IN), its window moved to the secondary monitor as the
@@ -47,7 +47,7 @@ A copy of the app to check in place of the Debug build: a Release copy asks for 
 Uses the Debug app's build already there.
 
 .PARAMETER Source
-The database the scratch copy is made from: one of the app's own, as it's copied whole, so never the one the shop's apps
+The database the scratch copy is made from: one of the app's own, as it's copied whole, so never the one the business's apps
 share. Defaults to tinapayanbms, the one a copy built from source uses.
 
 .PARAMETER KeepDumps
@@ -240,7 +240,7 @@ try {
         $prepare.Output | Select-Object -Last 10 | Write-Output
         throw "${database} couldn't be made from ${Source}: close TinapayanBMS on every PC (and pgAdmin), as nothing may be connected to it."
     }
-    # A Release copy signs in: the copy gets no password of the shop's, so the panel sets the script's own.
+    # A Release copy signs in: the copy gets no password of the business's, so the panel sets the script's own.
     if ($Exe) { [void](Invoke-Sql 'DELETE FROM access_settings' $database) }
     $connection = "Host=localhost;Database=$database;Username=tinapayanbms"
 

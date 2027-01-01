@@ -247,7 +247,7 @@ public sealed class StockRepository(IDbContextFactory<TinapayanBMSDbContext> dbC
     private static async Task<StockAdjustment> AdjustmentAsync(TinapayanBMSDbContext dbContext, int id, uint version, CancellationToken cancellationToken)
     {
         var adjustment = await dbContext.StockAdjustments.SingleOrDefaultAsync(a => a.Id == id, cancellationToken)
-            ?? throw new BusinessRuleException("That Stock Adjustment Request is no longer there.");
+            ?? throw new BusinessRuleException("That Stock Adjustment Request no longer exists.");
         dbContext.Entry(adjustment).Property(a => a.Version).OriginalValue = version;
         return adjustment;
     }

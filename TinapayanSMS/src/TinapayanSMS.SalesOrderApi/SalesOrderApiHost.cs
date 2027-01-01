@@ -28,9 +28,9 @@ public static class SalesOrderApiHost
 {
     public const string ApiKeyHeader = "X-Api-Key";
 
-    public const string NoKeyText = "The Sales Order API has no key set, so it only answers on its own PC. Set SalesOrderApi:Key in its salesorderapi.json.";
+    public const string NoKeyText = "The Sales Order API has no key set, so it only answers on its own computer. Set SalesOrderApi:Key in its salesorderapi.json.";
 
-    public const string UnexpectedText = "The Sales Order API hit a problem it didn't expect. Its log has the details.";
+    public const string UnexpectedText = "The Sales Order API encountered an unexpected problem. Its log has the details.";
 
     /// <param name="configureWeb">More web host setup after the API's own, such as the tests' in-memory server.</param>
     [System.Diagnostics.CodeAnalysis.SuppressMessage("Maintainability", "CA1506:Avoid excessive class coupling", Justification = "A composition root couples to everything it registers, by design.")]
@@ -51,7 +51,7 @@ public static class SalesOrderApiHost
                     var logger = app.ApplicationServices.GetRequiredService<ILogger>().ForContext(typeof(SalesOrderApiHost));
                     if (string.IsNullOrEmpty(key))
                     {
-                        logger.Warning("SalesOrderApi:Key isn't set, so only this PC can use the Sales Order API");
+                        logger.Warning("SalesOrderApi:Key is not set, so only this computer can use the Sales Order API");
                     }
 
                     app.Use(async (http, next) =>

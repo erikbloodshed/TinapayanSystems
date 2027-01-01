@@ -3,8 +3,8 @@ using TinapayanSMS.Domain.Enums;
 namespace TinapayanSMS.Domain.Entities;
 
 /// <summary>
-/// How the bakeshop's printouts are laid out, set in Settings → Printing: the paper, which way up and the margins; the
-/// shop's heading (name, address, logo) at the top of each part and a note at the foot of each page; and the type's size. Print and
+/// How the business's printouts are laid out, set in Settings → Printing: the paper, which way up and the margins; the
+/// business's heading (name, address, logo) at the top of each part and a note at the foot of each page; and the type's size. Print and
 /// Export to PDF use it for a sales order and the slip that goes with its goods. One row at most (Id 1); no row means A4, portrait,
 /// normal margins, normal type, no heading or note. TinapayanRMS's own, less its four costing columns.
 /// </summary>
@@ -21,7 +21,7 @@ public sealed class PrintSettings
 
     public PageMargins Margins { get; set; } = PageMargins.Normal;
 
-    /// <summary>The shop's name, at the top of each part of a printout; null for no heading.</summary>
+    /// <summary>The business's name, at the top of each part of a printout; null for no heading.</summary>
     public string? ShopName { get; set; }
 
     /// <summary>A line under the name: an address, a phone number; null for none.</summary>

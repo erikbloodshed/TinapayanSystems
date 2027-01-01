@@ -11,7 +11,7 @@ namespace TinapayanSMS.Presentation.Settings;
 /// <summary>
 /// Settings' Sales and Dates page: the VAT rate and the Senior Citizen and PWD discount a new sales order starts with, which Save
 /// saves (an order keeps the rates it was made with, so a change reaches only orders started after it); and how the
-/// shop's dates are shown, saved and put in use as it's picked (DateText), for every screen, printout and export.
+/// business's dates are shown, saved and put in use as it's picked (DateText), for every screen, printout and export.
 /// </summary>
 public sealed class SalesSettingsState : SettingsFormState
 {
@@ -64,11 +64,11 @@ public sealed class SalesSettingsState : SettingsFormState
 
     private DateStyle _dateStyle = DateStyle.MonthDayYear;
 
-    /// <summary>How the shop's dates are shown.</summary>
+    /// <summary>How the business's dates are shown.</summary>
     public DateStyle DateStyle => _dateStyle;
 
     /// <summary>
-    /// A style picked: saved for the whole shop and put in use here at once. Another PC takes it the next time it starts,
+    /// A style picked: saved for the whole business and put in use here at once. Another PC takes it the next time it starts,
     /// or opens Sales Orders. One that couldn't be saved leaves the style as it was.
     /// </summary>
     public Task PickDateStyleAsync(DateStyle style) => style == _dateStyle
@@ -79,6 +79,6 @@ public sealed class SalesSettingsState : SettingsFormState
             _dateStyle = style;
             DateText.Style = style;
             RaisePropertyChanged(nameof(DateStyle));
-            SuccessMessage = $"Dates now show as {DateText.Of(new DateOnly(2026, 12, 8))}. Other PCs update when they reopen Sales Orders.";
+            SuccessMessage = $"Dates now show as {DateText.Of(new DateOnly(2026, 12, 8))}. Other computers update when they reopen Sales Orders.";
         });
 }

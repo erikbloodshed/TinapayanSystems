@@ -7,7 +7,7 @@ using TinapayanSMS.Domain.Enums;
 namespace TinapayanSMS.ApplicationCore.Tests.Rules;
 
 /// <summary>
-/// The date styles a shop can pick: each draws December 8, 2026 its own way, with slashes whatever the PC's date
+/// The date styles a business can pick: each draws December 8, 2026 its own way, with slashes whatever the PC's date
 /// separator, and the same way in a date picker and an Excel cell; a style the app doesn't know is refused.
 /// </summary>
 public class DateStylesTests
@@ -70,6 +70,6 @@ public class DateStylesTests
     {
         var unknown = () => SalesSettingsRules.EnsureValid(new SalesSettings { DateStyle = (DateStyle)99 });
 
-        unknown.Should().Throw<BusinessRuleException>().WithMessage("That date format isn't one TinapayanSMS knows.");
+        unknown.Should().Throw<BusinessRuleException>().WithMessage("That date format is not one TinapayanSMS knows.");
     }
 }

@@ -78,7 +78,7 @@ public class RequisitionsStateTests(DatabaseFixture fixture) : PersistenceTestBa
 
         await state.IssueCommand.ExecuteAsync();
 
-        state.ErrorMessage.Should().Contain("the warehouse doesn't have it yet. MMS Server is off.");
+        state.ErrorMessage.Should().Contain("the warehouse does not have it yet. MMS Server is off.");
         state.Step.Should().Be(RequisitionStep.ToSend);
         _warehouse.Trouble = null;
         await state.SendCommand.ExecuteAsync();
@@ -111,7 +111,7 @@ public class RequisitionsStateTests(DatabaseFixture fixture) : PersistenceTestBa
     [Test]
     [Arguments(MmsRequisitionStatus.Released, "Released by the warehouse.")]
     [Arguments(MmsRequisitionStatus.PartlyReleased, "Partly released by the warehouse.")]
-    [Arguments(MmsRequisitionStatus.ClosedShort, "Closed short in TinapayanMMS: the rest won't be released. Out of sugar.")]
+    [Arguments(MmsRequisitionStatus.ClosedShort, "Closed short in TinapayanMMS: the rest will not be released. Out of sugar.")]
     public void A_slip_to_count_in_says_whether_all_of_it_was_released(MmsRequisitionStatus status, string note)
     {
         var slip = new MaterialRequisition

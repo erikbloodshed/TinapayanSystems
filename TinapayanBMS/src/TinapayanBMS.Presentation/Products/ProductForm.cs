@@ -24,7 +24,7 @@ public sealed record ProductFormSnapshot(
 
 /// <summary>
 /// One tab of the Products view: what Production asks of an order for one of TinapayanRMS's products (SOP-PRD-001, steps 2
-/// and 3): the minimum notice, what the shop can make in a day, and whether it's on QA's High-Risk Product List, with QA's
+/// and 3): the minimum notice, what the business can make in a day, and whether it's on QA's High-Risk Product List, with QA's
 /// limits and the storage and consume-by instruction the acceptance gives the customer. The product itself is RMS's, so
 /// its name is only shown. As the Groups view's form: what it holds is in the list's row, so a pick fills it at once. A
 /// Save is refused over a save made since the form opened the product's rule (its xmin), or a rule made since it opened a
@@ -128,7 +128,7 @@ public sealed class ProductForm : RecordScreenState<ProductFormSnapshot>, IDispo
 
     private decimal? _dailyCapacity;
 
-    /// <summary>The most units the shop makes in a day, all orders together; empty for no limit.</summary>
+    /// <summary>The most units the business makes in a day, all orders together; empty for no limit.</summary>
     public decimal? DailyCapacity
     {
         get => _dailyCapacity;

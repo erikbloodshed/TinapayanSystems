@@ -82,13 +82,13 @@ public class SalesOrderApiStateTests(DatabaseFixture fixture) : PersistenceTestB
     [Test]
     public Task When_SMS_doesnt_answer_the_settings_are_still_saved_and_the_error_says_so() => UiThread.RunAsync(async () =>
     {
-        _sms.Unavailable = new SmsUnavailableException("Couldn't reach TinapayanSMS at http://nowhere:5291.");
+        _sms.Unavailable = new SmsUnavailableException("Could not reach TinapayanSMS at http://nowhere:5291.");
         var state = CreateState();
         state.Address = "http://nowhere:5291";
 
         await state.SaveAndTestCommand.ExecuteAsync();
 
         SmsSettings.ReadFrom(_viewState).Address.Should().Be("http://nowhere:5291");
-        state.ErrorMessage.Should().Be("Saved. Couldn't reach TinapayanSMS at http://nowhere:5291.");
+        state.ErrorMessage.Should().Be("Saved. Could not reach TinapayanSMS at http://nowhere:5291.");
     });
 }

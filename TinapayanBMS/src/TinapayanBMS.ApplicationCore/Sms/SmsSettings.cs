@@ -5,7 +5,7 @@ namespace TinapayanBMS.ApplicationCore.Sms;
 
 /// <summary>
 /// Where TinapayanSMS's Sales Order API is, and its key when it has one, kept in each Windows user's view state on each PC
-/// as <see cref="Rms.RmsSettings"/> is. With no address, sales orders aren't taken from SMS at all: a shop without it
+/// as <see cref="Rms.RmsSettings"/> is. With no address, sales orders aren't taken from SMS at all: a business without it
 /// sees nothing of it.
 /// </summary>
 /// <param name="Address">Its base address, as http://sms-pc:5291; null when the link is off.</param>

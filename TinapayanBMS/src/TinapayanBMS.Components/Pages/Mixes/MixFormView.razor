@@ -26,7 +26,7 @@
     <p class="caption keeps-line">@State!.MoveCaption</p>
     <div class="move-strip">
         <label class="form-label" for="mix-move-grams">Move</label>
-        <NumberField ID="mix-move-grams" TValue="decimal?" @bind-Value="State!.MoveGrams" Format="N1" Min="0" Placeholder="All of it"
+        <NumberField ID="mix-move-grams" TValue="decimal?" @bind-Value="State!.MoveGrams" Format="N1" Min="0" Placeholder="Full quantity"
                      Tooltip="Blank moves all" />
         <span class="form-label">g to</span>
         <div class="move-to">
@@ -35,7 +35,7 @@
         </div>
         <CommandButton Command="State!.MoveCommand" Label="Move"
                        Tooltip="The rest stays in its group" />
-        <CommandButton Command="State!.PutBackTogetherCommand" Label="Put Back Together"
+        <CommandButton Command="State!.PutBackTogetherCommand" Label="Recombine"
                        Tooltip="Returns the line to the first group" />
     </div>
 </section>
@@ -76,7 +76,7 @@
                     <th class="col-group">Group</th>
                     <th>Ingredient</th>
                     <th>Category</th>
-                    <th>Put in by</th>
+                    <th>Added by</th>
                 </tr>
             </thead>
             <tbody>

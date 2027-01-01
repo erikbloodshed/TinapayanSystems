@@ -168,7 +168,7 @@ async function smoke(page, quiet) {
     await settled(page);
     const state = await check(`${screen}: ${name ?? '(no record)'}`);
     if (name && !new RegExp(`^/${screen}/\\d+$`).test(state.path)) {
-      console.log(`FAIL ${screen}: picking ${name} didn't open it at its own address`);
+      console.log(`FAIL ${screen}: picking ${name} did not open it at its own address`);
       failures++;
     }
   }
@@ -270,7 +270,7 @@ async function closeCheck(page, browser) {
     name: document.getElementById('group-name')?.value,
   }));
   if (!kept || !state.dirty || state.name !== edited) {
-    return fail(`Cancel didn't keep the window and the edit (dialog closed: ${kept}, unsaved: ${state.dirty}, name: ${state.name})`);
+    return fail(`Cancel did not keep the window and the edit (dialog closed: ${kept}, unsaved: ${state.dirty}, name: ${state.name})`);
   }
   console.log('ok   Close answered Cancel: the window stays, the edit kept');
 

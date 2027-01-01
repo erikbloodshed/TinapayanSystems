@@ -102,7 +102,7 @@ public class ProductsStateTests(DatabaseFixture fixture) : PersistenceTestBase(f
         form.DailyCapacity = 0m;
         await form.SaveCommand.ExecuteAsync();
 
-        form.ErrorMessage.Should().Be("What the shop can make in a day must be more than 0, or leave it empty for no limit.");
+        form.ErrorMessage.Should().Be("What the business can make in a day must be more than 0, or leave it empty for no limit.");
     });
 
     [Test]

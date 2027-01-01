@@ -36,7 +36,7 @@ public class SheetStepRulesTests
         var self = () => SheetStepRules.EnsureCanCheck(sheet, kits, " dana go ", true, null);
         var other = () => SheetStepRules.EnsureCanCheck(sheet, kits, "Carla Diaz", true, null);
 
-        self.Should().Throw<BusinessRuleException>().WithMessage("dana go weighed one of its kits, so someone else check-weighs it*");
+        self.Should().Throw<BusinessRuleException>().WithMessage("dana go weighed one of its kits, so another person check-weighs it*");
         other.Should().NotThrow();
     }
 
@@ -46,9 +46,9 @@ public class SheetStepRulesTests
         var sheet = new BatchSheet { Number = "BS-2026-0001" };
 
         ((Action)(() => SheetStepRules.EnsureCanCheck(sheet, [Kit(null, 1000m)], "Carla Diaz", true, null))).Should().Throw<BusinessRuleException>()
-            .WithMessage("Every kit of BS-2026-0001 is recorded before it's check-weighed*");
+            .WithMessage("Every kit of BS-2026-0001 is recorded before it is check-weighed*");
         ((Action)(() => SheetStepRules.EnsureCanCheck(sheet, [Kit("Dana Go", 1000m)], "Carla Diaz", false, " "))).Should().Throw<BusinessRuleException>()
-            .WithMessage("Say what failed, for the kit's Storekeeper to correct.");
+            .WithMessage("Specify what failed, for the kit's Storekeeper to correct.");
     }
 
     [Test]
@@ -73,7 +73,7 @@ public class SheetStepRulesTests
 
         SheetStepRules.IsWithinTolerance(within.Lines[0]).Should().BeTrue("20 g is 2% of 1,000 g");
         SheetStepRules.IsWithinTolerance(outside.Lines[0]).Should().BeFalse();
-        SheetStepRules.IsWithinTolerance(Kit("Dana Go", 1500m).Lines[0]).Should().BeTrue("a line with no tolerance can't be outside it");
+        SheetStepRules.IsWithinTolerance(Kit("Dana Go", 1500m).Lines[0]).Should().BeTrue("a line with no tolerance cannot be outside it");
         ((Action)(() => SheetStepRules.EnsureCanCheck(sheet, [within], "Carla Diaz", true, null))).Should().NotThrow();
         ((Action)(() => SheetStepRules.EnsureCanCheck(sheet, [outside], "Carla Diaz", true, null))).Should().Throw<BusinessRuleException>()
             .WithMessage("Flour is outside its tolerance: fail the check, for the Storekeeper to weigh it again.");

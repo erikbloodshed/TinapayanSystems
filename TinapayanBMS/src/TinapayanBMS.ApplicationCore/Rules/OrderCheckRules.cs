@@ -42,7 +42,7 @@ public sealed record OrderCheckData(
 
 /// <summary>
 /// The checks SOP-PRD-001 makes before an order is accepted: control C1 (step 2: each product on the current list with a
-/// clear quantity, the minimum notice met, the day's total within what the shop can make) and control C2 (step 3: each
+/// clear quantity, the minimum notice met, the day's total within what the business can make) and control C2 (step 3: each
 /// high-risk product against QA's limits, referred to QA when outside them). An order is accepted only when none fails
 /// (OrderStatusRules.EnsureCanAccept); a warning is for the Production Planner to read.
 /// </summary>
@@ -59,7 +59,7 @@ public static class OrderCheckRules
 
         if (order.NeededOn < DateOnly.FromDateTime(order.ReceivedAt))
         {
-            checks.Add(new(CheckOutcome.Failed, $"It's needed on {Day(order.NeededOn)}, before it was received."));
+            checks.Add(new(CheckOutcome.Failed, $"It is needed on {Day(order.NeededOn)}, before it was received."));
         }
 
         if (data.CutOffTime is { } cutOff && order.ReceivedAt >= order.NeededOn.AddDays(-1).ToDateTime(cutOff))
@@ -90,7 +90,7 @@ public static class OrderCheckRules
     {
         if (!data.ProductsOnList.TryGetValue(productId, out var listed))
         {
-            yield return new(CheckOutcome.Failed, $"{name} isn't on the current product list. Agree the line with the Main Store before anything is planned for it.");
+            yield return new(CheckOutcome.Failed, $"{name} is not on the current product list. Agree the line with the Main Store before anything is planned for it.");
             yield break;
         }
 
@@ -118,7 +118,7 @@ public static class OrderCheckRules
         {
             var left = capacity - data.AcceptedThatDay.GetValueOrDefault(productId);
             yield return new(CheckOutcome.Failed,
-                $"{name}: {Units(dayTotal)} on {Day(order.NeededOn)} with the orders accepted, over the {Units(capacity)} the shop can make in a day. "
+                $"{name}: {Units(dayTotal)} on {Day(order.NeededOn)} with the orders accepted, over the {Units(capacity)} the business can make in a day. "
                 + (left > 0m ? $"{Units(left)} can still be accepted, or split the delivery." : "None can still be accepted that day: offer another day."));
         }
 
@@ -140,7 +140,7 @@ public static class OrderCheckRules
             yield break;
         }
 
-        yield return new(CheckOutcome.Warning, $"{name} is high-risk: check it against QA's limits{Limits(rule)}. Refer it to QA if it's outside one.");
+        yield return new(CheckOutcome.Warning, $"{name} is high-risk: check it against QA's limits{Limits(rule)}. Refer it to QA if it is outside one.");
     }
 
     private static string Limits(ProductRule rule)

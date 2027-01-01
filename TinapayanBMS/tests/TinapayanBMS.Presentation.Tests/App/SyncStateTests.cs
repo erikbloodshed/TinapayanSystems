@@ -62,7 +62,7 @@ public class SyncStateTests(DatabaseFixture fixture) : PersistenceTestBase(fixtu
         told.Should().Equal(new SyncFinished(true, "Synced from TinapayanRMS: 1 mix, 1 ingredient and 1 product."));
         state.SyncedText.Should().StartWith("Synced today, ").And.EndWith(" · 1 mix");
         state.IsSyncing.Should().BeFalse();
-        state.SyncCommand.CanExecute().Should().BeTrue("Sync can be pressed again once it's done");
+        state.SyncCommand.CanExecute().Should().BeTrue("Sync can be pressed again once it is done");
     }
 
     [Test]
@@ -84,7 +84,7 @@ public class SyncStateTests(DatabaseFixture fixture) : PersistenceTestBase(fixtu
     {
         AddShop();
         await SyncAsync(_rms, Now.AddDays(-1));
-        _rms.Unavailable = new RmsUnavailableException("Couldn't reach TinapayanRMS at http://localhost:5290.");
+        _rms.Unavailable = new RmsUnavailableException("Could not reach TinapayanRMS at http://localhost:5290.");
         var state = CreateState();
         var told = new List<SyncFinished>();
         state.Finished += told.Add;
@@ -92,7 +92,7 @@ public class SyncStateTests(DatabaseFixture fixture) : PersistenceTestBase(fixtu
 
         await state.SyncQuietlyAsync();
 
-        told.Should().Equal(new SyncFinished(false, "Couldn't sync from TinapayanRMS: Couldn't reach TinapayanRMS at http://localhost:5290."));
+        told.Should().Equal(new SyncFinished(false, "Could not sync from TinapayanRMS: Could not reach TinapayanRMS at http://localhost:5290."));
         state.SyncedText.Should().StartWith("Synced yesterday, ");
         state.TakeUnshownFailure().Should().BeNull("a page heard of it");
     }
@@ -100,13 +100,13 @@ public class SyncStateTests(DatabaseFixture fixture) : PersistenceTestBase(fixtu
     [Test]
     public async Task A_failure_before_any_page_listened_is_kept_for_the_first_that_does_once()
     {
-        _rms.Unavailable = new RmsUnavailableException("Couldn't reach TinapayanRMS at http://localhost:5290.");
+        _rms.Unavailable = new RmsUnavailableException("Could not reach TinapayanRMS at http://localhost:5290.");
         var state = CreateState();
 
         await state.SyncQuietlyAsync();
 
-        state.TakeUnshownFailure().Should().Be("Couldn't sync from TinapayanRMS: Couldn't reach TinapayanRMS at http://localhost:5290.");
-        state.TakeUnshownFailure().Should().BeNull("it's shown once, by the page that took it");
+        state.TakeUnshownFailure().Should().Be("Could not sync from TinapayanRMS: Could not reach TinapayanRMS at http://localhost:5290.");
+        state.TakeUnshownFailure().Should().BeNull("it is shown once, by the page that took it");
     }
 
     [Test]
@@ -133,7 +133,7 @@ public class SyncStateTests(DatabaseFixture fixture) : PersistenceTestBase(fixtu
     {
         AddShop();
         new SmsSettings("http://sms-pc:5291", null).WriteTo(_viewState);
-        _sms.Unavailable = new SmsUnavailableException("Couldn't reach TinapayanSMS at http://sms-pc:5291.");
+        _sms.Unavailable = new SmsUnavailableException("Could not reach TinapayanSMS at http://sms-pc:5291.");
         var state = CreateState();
         var told = new List<SyncFinished>();
         state.Finished += told.Add;
@@ -142,7 +142,7 @@ public class SyncStateTests(DatabaseFixture fixture) : PersistenceTestBase(fixtu
 
         told.Should().Equal(
             new SyncFinished(true, null),
-            new SyncFinished(false, "Couldn't take sales orders from TinapayanSMS: Couldn't reach TinapayanSMS at http://sms-pc:5291."));
+            new SyncFinished(false, "Could not take sales orders from TinapayanSMS: Could not reach TinapayanSMS at http://sms-pc:5291."));
         state.Last.Should().NotBeNull();
     }
 }

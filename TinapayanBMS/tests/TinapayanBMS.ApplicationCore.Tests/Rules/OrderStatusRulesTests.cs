@@ -22,10 +22,10 @@ public class OrderStatusRulesTests
 
     [Test]
     [Arguments(OrderStatus.Accepted, OrderStatus.Received, "The order has been accepted. A change now is a new order: use Change, and it goes through the checks again.")]
-    [Arguments(OrderStatus.NotAccepted, OrderStatus.Received, "The order was closed as not accepted. If the customer comes back, log it as a new order.")]
+    [Arguments(OrderStatus.NotAccepted, OrderStatus.Received, "The order was closed as not accepted. If the customer returns, log it as a new order.")]
     [Arguments(OrderStatus.Replaced, OrderStatus.Accepted, "A change replaced this order: work on the change instead.")]
-    [Arguments(OrderStatus.AwaitingAnswer, OrderStatus.Accepted, "An order that's awaiting the customer's answer can't be made accepted.")]
-    [Arguments(OrderStatus.Received, OrderStatus.Released, "An order that's received can't be made released.")]
+    [Arguments(OrderStatus.AwaitingAnswer, OrderStatus.Accepted, "An order that is awaiting the customer's answer cannot be made accepted.")]
+    [Arguments(OrderStatus.Received, OrderStatus.Released, "An order that is received cannot be made released.")]
     public void Other_moves_are_refused_saying_what_to_do(OrderStatus from, OrderStatus to, string message)
     {
         var refused = () => OrderStatusRules.EnsureCanMove(from, to);
@@ -49,7 +49,7 @@ public class OrderStatusRulesTests
         var refused = () => OrderStatusRules.EnsureCanAccept([new(CheckOutcome.Warning, "Late."), new(CheckOutcome.Failed, "Too much.")]);
 
         refused.Should().Throw<BusinessRuleException>()
-            .WithMessage("It can't be accepted as ordered. Too much. Offer an alternative, or close it as not accepted.");
+            .WithMessage("It cannot be accepted as ordered. Too much. Offer an alternative, or close it as not accepted.");
     }
 
     [Test]

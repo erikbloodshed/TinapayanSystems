@@ -48,7 +48,7 @@ public class ProductionCountPersistenceTests(DatabaseFixture fixture) : Persiste
         var overAdded = () => counts.SetAsync(Wednesday, ensaymada.Id, "pc", 12m, null, "Ensaymada", Cancellation);
         var negative = () => counts.SetAsync(Wednesday, ensaymada.Id, "pc", -1m, null, "Ensaymada", Cancellation);
 
-        await overChanged.Should().ThrowAsync<SavedSinceException>().WithMessage("Someone else typed what's made of Pandesal for 12/09/2026 since you ran the report*");
+        await overChanged.Should().ThrowAsync<SavedSinceException>().WithMessage("Another user entered what is made of Pandesal for 12/09/2026 since you ran the report*");
         await overAdded.Should().ThrowAsync<SavedSinceException>();
         await negative.Should().ThrowAsync<BusinessRuleException>();
         (await counts.GetBetweenAsync(Wednesday, Wednesday, Cancellation)).Select(c => c.Produced).Should().BeEquivalentTo([200m, 10m]);

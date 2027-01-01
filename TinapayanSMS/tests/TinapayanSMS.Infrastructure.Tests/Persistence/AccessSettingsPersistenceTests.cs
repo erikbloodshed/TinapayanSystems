@@ -25,7 +25,7 @@ public class AccessSettingsPersistenceTests(DatabaseFixture fixture) : Persisten
 
         settings.HasPassword.Should().BeFalse();
         settings.AutoLockMinutes.Should().Be(15);
-        (await CreateRepository().VerifyAsync("anything", Cancellation)).Should().BeFalse("there's no password to match");
+        (await CreateRepository().VerifyAsync("anything", Cancellation)).Should().BeFalse("there is no password to match");
     }
 
     [Test]
@@ -68,7 +68,7 @@ public class AccessSettingsPersistenceTests(DatabaseFixture fixture) : Persisten
         await CreateRepository().CreatePasswordAsync("pandesal 6am", Cancellation);
 
         var wrong = () => CreateRepository().ChangePasswordAsync("pandesal 7am", "ensaymada", Cancellation);
-        await wrong.Should().ThrowAsync<BusinessRuleException>().WithMessage("That isn't the current password.");
+        await wrong.Should().ThrowAsync<BusinessRuleException>().WithMessage("That is not the current password.");
         (await CreateRepository().VerifyAsync("pandesal 6am", Cancellation)).Should().BeTrue();
 
         await CreateRepository().ChangePasswordAsync("pandesal 6am", "ensaymada", Cancellation);
@@ -80,7 +80,7 @@ public class AccessSettingsPersistenceTests(DatabaseFixture fixture) : Persisten
     public async Task The_auto_lock_keeps_what_was_set_even_never_and_keeps_the_password()
     {
         await CreateRepository().SetAutoLockMinutesAsync(0, Cancellation);
-        (await CreateRepository().GetAsync(Cancellation)).AutoLockMinutes.Should().Be(0, "0 isn't left for the store default to make 15");
+        (await CreateRepository().GetAsync(Cancellation)).AutoLockMinutes.Should().Be(0, "0 is not left for the store default to make 15");
 
         await CreateRepository().CreatePasswordAsync("pandesal 6am", Cancellation);
         await CreateRepository().SetAutoLockMinutesAsync(5, Cancellation);

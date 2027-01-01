@@ -133,8 +133,8 @@ public class SalesOrderRulesTests
         yield return () => (o => o.Lines[0].DiscountPercent = 101m, "Pandesal's discount must be from 0 to 100%.");
         yield return () => (o => { o.Lines[0].IsScPwd = true; o.Lines[0].DiscountPercent = 5m; }, "*Senior Citizen*");
         yield return () => (o => o.Lines[0].IsScPwd = true, "*card*");
-        yield return () => (o => { o.Status = SalesOrderStatus.Confirmed; o.Lines.Clear(); }, "An order with no products can't be confirmed*");
-        yield return () => (o => o.Status = SalesOrderStatus.Cancelled, "Say why the order is cancelled.");
+        yield return () => (o => { o.Status = SalesOrderStatus.Confirmed; o.Lines.Clear(); }, "An order with no products cannot be confirmed*");
+        yield return () => (o => o.Status = SalesOrderStatus.Cancelled, "Specify why the order is cancelled.");
     }
 
     [Test]
@@ -145,7 +145,7 @@ public class SalesOrderRulesTests
         SalesOrderStatusRules.CanMove(SalesOrderStatus.Draft, SalesOrderStatus.Confirmed).Should().BeTrue();
         SalesOrderStatusRules.CanMove(SalesOrderStatus.Confirmed, SalesOrderStatus.Completed).Should().BeTrue();
         SalesOrderStatusRules.CanMove(SalesOrderStatus.Confirmed, SalesOrderStatus.Cancelled).Should().BeTrue();
-        SalesOrderStatusRules.CanMove(SalesOrderStatus.Draft, SalesOrderStatus.Completed).Should().BeFalse("it's confirmed first");
+        SalesOrderStatusRules.CanMove(SalesOrderStatus.Draft, SalesOrderStatus.Completed).Should().BeFalse("it is confirmed first");
         SalesOrderStatusRules.CanMove(SalesOrderStatus.Confirmed, SalesOrderStatus.Draft).Should().BeFalse();
         SalesOrderStatusRules.CanMove(SalesOrderStatus.Cancelled, SalesOrderStatus.Confirmed).Should().BeFalse();
         SalesOrderStatusRules.CanMove(SalesOrderStatus.Completed, SalesOrderStatus.Cancelled).Should().BeFalse();

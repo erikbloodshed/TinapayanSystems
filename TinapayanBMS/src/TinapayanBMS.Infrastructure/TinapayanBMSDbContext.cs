@@ -147,7 +147,7 @@ public sealed class TinapayanBMSDbContext : DbContext
     }
 
     /// <summary>
-    /// Grams to 4 places; every string case-insensitive; every time the shop's local time, as TinapayanRMS keeps its
+    /// Grams to 4 places; every string case-insensitive; every time the business's local time, as TinapayanRMS keeps its
     /// times, so a pack's prepared and use-by times read as the clock on the wall said.
     /// </summary>
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)

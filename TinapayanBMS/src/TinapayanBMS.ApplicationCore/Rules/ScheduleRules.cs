@@ -27,7 +27,7 @@ public static class ScheduleRules
     {
         if (plan.HalfBatches)
         {
-            throw new BusinessRuleException("A plan made from orders is made in whole batches only: untick Half batches.");
+            throw new BusinessRuleException("A plan made from orders is made in whole batches only: clear Half batches.");
         }
 
         if (plan.PreparedBy?.Trim().Length > ProductionOrder.NameMaxLength)
@@ -54,12 +54,12 @@ public static class ScheduleRules
 
         if (string.IsNullOrWhiteSpace(plan.PreparedBy))
         {
-            throw new BusinessRuleException("Say who prepared the schedule, and save it, before it's approved.");
+            throw new BusinessRuleException("Specify who prepared the schedule, and save it, before it is approved.");
         }
 
         if (string.IsNullOrWhiteSpace(approvedBy))
         {
-            throw new BusinessRuleException("Say who approves the schedule: the Production Supervisor.");
+            throw new BusinessRuleException("Specify who approves the schedule: the Production Supervisor.");
         }
 
         if (approvedBy.Trim().Length > ProductionOrder.NameMaxLength)
@@ -70,7 +70,7 @@ public static class ScheduleRules
         if (string.Equals(approvedBy.Trim(), plan.PreparedBy.Trim(), StringComparison.OrdinalIgnoreCase))
         {
             throw new BusinessRuleException(
-                $"{approvedBy.Trim()} prepared the schedule, so someone else approves it: the Production Supervisor, or the alternate appointed in writing.");
+                $"{approvedBy.Trim()} prepared the schedule, so another person approves it: the Production Supervisor, or the alternate appointed in writing.");
         }
     }
 

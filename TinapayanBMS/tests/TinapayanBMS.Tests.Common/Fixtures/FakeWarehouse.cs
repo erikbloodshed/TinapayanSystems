@@ -64,7 +64,7 @@ public sealed class FakeWarehouse : IMmsWarehouse
         if (LosesTheAnswer)
         {
             LosesTheAnswer = false;
-            throw new MmsUnavailableException("MMS Server didn't answer in time. Try again.");
+            throw new MmsUnavailableException("MMS Server did not answer in time. Try again.");
         }
 
         return filed;
@@ -117,7 +117,7 @@ public sealed class FakeWarehouse : IMmsWarehouse
         };
     }
 
-    private MmsRequisition Find(Guid id) => _filed.TryGetValue(id, out var found) ? found : throw new BusinessRuleException("MMS has no requisition from this app under that id.");
+    private MmsRequisition Find(Guid id) => _filed.TryGetValue(id, out var found) ? found : throw new BusinessRuleException("MMS has no requisition from this application under that id.");
 
     private Task<T> Answer<T>(Func<T> answer)
     {

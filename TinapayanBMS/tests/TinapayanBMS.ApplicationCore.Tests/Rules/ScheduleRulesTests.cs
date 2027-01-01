@@ -16,7 +16,7 @@ public class ScheduleRulesTests
     {
         var refused = () => ScheduleRules.EnsureValid(new SavedPlan { HalfBatches = true });
 
-        refused.Should().Throw<BusinessRuleException>().WithMessage("A plan made from orders is made in whole batches only: untick Half batches.");
+        refused.Should().Throw<BusinessRuleException>().WithMessage("A plan made from orders is made in whole batches only: clear Half batches.");
     }
 
     [Test]
@@ -27,7 +27,7 @@ public class ScheduleRulesTests
         var refused = () => ScheduleRules.EnsureCanApprove(plan, " ana REYES ");
         var approved = () => ScheduleRules.EnsureCanApprove(plan, "Ben Cruz");
 
-        refused.Should().Throw<BusinessRuleException>().WithMessage("ana REYES prepared the schedule, so someone else approves it*");
+        refused.Should().Throw<BusinessRuleException>().WithMessage("ana REYES prepared the schedule, so another person approves it*");
         approved.Should().NotThrow();
     }
 
@@ -37,9 +37,9 @@ public class ScheduleRulesTests
         ((Action)(() => ScheduleRules.EnsureCanApprove(new SavedPlan { PreparedBy = "Ana" }, "Ben"))).Should().Throw<BusinessRuleException>()
             .WithMessage("Only a plan made from orders is a Production Schedule to approve.");
         ((Action)(() => ScheduleRules.EnsureCanApprove(Schedule(preparedBy: null), "Ben"))).Should().Throw<BusinessRuleException>()
-            .WithMessage("Say who prepared the schedule, and save it, before it's approved.");
+            .WithMessage("Specify who prepared the schedule, and save it, before it is approved.");
         ((Action)(() => ScheduleRules.EnsureCanApprove(Schedule(), " "))).Should().Throw<BusinessRuleException>()
-            .WithMessage("Say who approves the schedule: the Production Supervisor.");
+            .WithMessage("Specify who approves the schedule: the Production Supervisor.");
         var approved = Schedule();
         approved.ApprovedAt = new DateTime(2026, 11, 30, 10, 0, 0);
         ((Action)(() => ScheduleRules.EnsureCanApprove(approved, "Ben"))).Should().Throw<BusinessRuleException>().WithMessage("PS-2026-0001 is approved already.");

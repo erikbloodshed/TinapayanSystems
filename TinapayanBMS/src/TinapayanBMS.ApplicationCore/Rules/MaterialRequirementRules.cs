@@ -29,7 +29,7 @@ public static class MaterialRequirementRules
     {
         if (plan.ScheduleNumber is null)
         {
-            throw new BusinessRuleException($"{plan.Name} isn't a Production Schedule: a requirement is worked out for a plan made from orders, once it's saved.");
+            throw new BusinessRuleException($"{plan.Name} is not a Production Schedule: a requirement is calculated for a plan made from orders, once it is saved.");
         }
 
         if (plan.MakeOn is null)
@@ -64,12 +64,12 @@ public static class MaterialRequirementRules
         {
             if (!counts.TryGetValue(line.Id, out var counted) || counted is null)
             {
-                throw new BusinessRuleException($"Count {line.MaterialName} too: type 0 when there's none in date on the production day.");
+                throw new BusinessRuleException($"Count {line.MaterialName} too: type 0 when there is none in date on the production day.");
             }
 
             if (counted < 0m)
             {
-                throw new BusinessRuleException($"{line.MaterialName}'s count can't be below 0.");
+                throw new BusinessRuleException($"{line.MaterialName}'s count cannot be below 0.");
             }
         }
     }

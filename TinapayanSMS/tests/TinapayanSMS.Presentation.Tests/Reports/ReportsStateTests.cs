@@ -98,7 +98,7 @@ public class ReportsStateTests(DatabaseFixture fixture) : PersistenceTestBase(fi
         reports.Kind = ReportKind.Production;
         await reports.TomorrowCommand.ExecuteAsync();
         var pandesal = reports.Production.Days.Single().Made.Single();
-        (pandesal.Day, pandesal.Product, pandesal.Ordered, pandesal.Orders.Count).Should().Be((Tomorrow, "Pandesal", 500m, 2), "the draft isn't made for");
+        (pandesal.Day, pandesal.Product, pandesal.Ordered, pandesal.Orders.Count).Should().Be((Tomorrow, "Pandesal", 500m, 2), "the draft is not made for");
 
         await reports.SetProducedAsync(pandesal, 300m);
 
@@ -122,7 +122,7 @@ public class ReportsStateTests(DatabaseFixture fixture) : PersistenceTestBase(fi
 
         await here.SetProducedAsync(here.Production.Days.Single().Made.Single(), 250m);
 
-        here.ErrorMessage.Should().StartWith("Someone else typed what's made of Pandesal for 12/08/2026 since you ran the report");
+        here.ErrorMessage.Should().StartWith("Another user entered what is made of Pandesal for 12/08/2026 since you ran the report");
         here.Production.Days.Single().Made.Single().Produced.Should().Be(300m);
     });
 

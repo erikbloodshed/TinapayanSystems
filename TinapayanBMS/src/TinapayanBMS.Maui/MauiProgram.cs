@@ -125,13 +125,13 @@ public static class MauiProgram
         }
         catch (Exception ex)
         {
-            Log.Fatal(ex, "The app stopped because of an error at startup");
+            Log.Fatal(ex, "The application stopped because of an error at startup");
             Log.CloseAndFlush();
 
             // A MAUI app that throws as it starts just disappears: say why, and where the details are.
             StartupMessage.ShowError(
                 "TinapayanBMS",
-                $"TinapayanBMS couldn't start: {Failure.FirstLine(ex.Message)}{Environment.NewLine}{Environment.NewLine}"
+                $"TinapayanBMS could not start: {Failure.FirstLine(ex.Message)}{Environment.NewLine}{Environment.NewLine}"
                 + $"The details are in its log, in {Path.Combine(DataFolder, "logs")}.");
             throw;
         }
@@ -157,7 +157,7 @@ public static class MauiProgram
     private static void AddInstalledSettings(ConfigurationManager configuration)
     {
         using (var settings = typeof(MauiProgram).Assembly.GetManifestResourceStream("appsettings.json")
-            ?? throw new InvalidOperationException("The app's appsettings.json isn't built into it."))
+            ?? throw new InvalidOperationException("The application's appsettings.json is not built into it."))
         using (var copy = new MemoryStream())
         {
             settings.CopyTo(copy);
@@ -183,7 +183,7 @@ public static class MauiProgram
         }
         catch (Exception ex)
         {
-            Log.Error(ex, "The check can't start signed in: the database isn't ready");
+            Log.Error(ex, "The check cannot start signed in: the database is not ready");
         }
     }
 #endif
@@ -200,7 +200,7 @@ public static class MauiProgram
             ?? Environment.GetEnvironmentVariable("SYNCFUSION_LICENSE_KEY");
         if (string.IsNullOrWhiteSpace(key))
         {
-            Log.Error("No Syncfusion licence key: it wasn't built into the app, and SYNCFUSION_LICENSE_KEY isn't set");
+            Log.Error("No Syncfusion licence key: it was not built into the application, and SYNCFUSION_LICENSE_KEY is not set");
             return;
         }
 

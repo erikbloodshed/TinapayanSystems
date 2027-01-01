@@ -50,7 +50,7 @@ public sealed class RmsRecipeClient(HttpClient http, IViewStateStore viewState) 
         if (!Uri.TryCreate(address.Trim().TrimEnd('/') + "/", UriKind.Absolute, out var baseUri) || baseUri.Scheme is not ("http" or "https"))
         {
             throw new BusinessRuleException(
-                $"\"{address}\" isn't a web address. In Settings, give TinapayanRMS's as http://, its PC's name or address, and :5290.");
+                $"\"{address}\" is not a web address. In Settings, give TinapayanRMS's as http://, its computer's name or address, and :5290.");
         }
 
         using var request = new HttpRequestMessage(method, new Uri(baseUri, "api/v1/" + path));
@@ -73,12 +73,12 @@ public sealed class RmsRecipeClient(HttpClient http, IViewStateStore viewState) 
         }
         catch (OperationCanceledException ex) when (!cancellationToken.IsCancellationRequested)
         {
-            throw new RmsUnavailableException($"TinapayanRMS at {address} didn't answer in time. Try again.", ex);
+            throw new RmsUnavailableException($"TinapayanRMS at {address} did not answer in time. Try again.", ex);
         }
         catch (HttpRequestException ex)
         {
             throw new RmsUnavailableException(
-                $"Couldn't reach TinapayanRMS at {address}. Check that its Recipe API is running on that PC, and the address in Settings.", ex);
+                $"Could not reach TinapayanRMS at {address}. Check that its Recipe API is running on that computer, and the address in Settings.", ex);
         }
 
         using (response)
@@ -91,7 +91,7 @@ public sealed class RmsRecipeClient(HttpClient http, IViewStateStore viewState) 
 
             if (response.StatusCode == HttpStatusCode.Unauthorized)
             {
-                throw new RmsUnavailableException("TinapayanRMS didn't accept the key. Check the Recipe API key in Settings.");
+                throw new RmsUnavailableException("TinapayanRMS did not accept the key. Check the Recipe API key in Settings.");
             }
 
             if (!response.IsSuccessStatusCode)
@@ -106,7 +106,7 @@ public sealed class RmsRecipeClient(HttpClient http, IViewStateStore viewState) 
             }
             catch (Exception ex) when (ex is JsonException or NotSupportedException)
             {
-                throw new RmsUnavailableException($"What answered at {address} isn't TinapayanRMS's Recipe API. Check the address in Settings.", ex);
+                throw new RmsUnavailableException($"What answered at {address} is not TinapayanRMS's Recipe API. Check the address in Settings.", ex);
             }
         }
     }

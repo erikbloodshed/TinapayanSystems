@@ -10,7 +10,7 @@ namespace TinapayanBMS.Infrastructure.Repositories;
 /// <param name="clock">What a status change stamps its ClosedAt from: the system's clock, or a test's.</param>
 public sealed class PackRepository(IDbContextFactory<TinapayanBMSDbContext> dbContextFactory, TimeProvider? clock = null) : IPackRepository
 {
-    public const string ChangedElsewhereText = "Another PC changed this pack since the list was read. The list shows it now: look, then try again if it's still needed.";
+    public const string ChangedElsewhereText = "Another computer changed this pack since the list was read. The list shows it now: review it, then try again if it is still needed.";
 
     private readonly TimeProvider _clock = clock ?? TimeProvider.System;
 
@@ -19,7 +19,7 @@ public sealed class PackRepository(IDbContextFactory<TinapayanBMSDbContext> dbCo
     {
         if (session.Packs.Count == 0)
         {
-            throw new BusinessRuleException("There's nothing to record: the worksheet has no packs.");
+            throw new BusinessRuleException("There is nothing to record: the worksheet has no packs.");
         }
 
         await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
@@ -69,7 +69,7 @@ public sealed class PackRepository(IDbContextFactory<TinapayanBMSDbContext> dbCo
 
         await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
         var pack = await dbContext.Packs.SingleOrDefaultAsync(p => p.Id == packId, cancellationToken)
-            ?? throw new BusinessRuleException("That pack is no longer there. Refresh the list.");
+            ?? throw new BusinessRuleException("That pack no longer exists. Refresh the list.");
 
         // The copy the user acted on is the one the update is checked against, not the one just read.
         dbContext.Entry(pack).Property(p => p.Version).OriginalValue = version;

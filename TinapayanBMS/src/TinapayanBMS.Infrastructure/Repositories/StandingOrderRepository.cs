@@ -15,7 +15,7 @@ namespace TinapayanBMS.Infrastructure.Repositories;
 /// </summary>
 public sealed class StandingOrderRepository(IDbContextFactory<TinapayanBMSDbContext> dbContextFactory) : IStandingOrderRepository
 {
-    private const string GoneText = "That standing order is no longer there. It may have been deleted on another PC.";
+    private const string GoneText = "That standing order no longer exists. It may have been deleted on another computer.";
 
     public async Task<IReadOnlyList<StandingOrder>> GetAllAsync(CancellationToken cancellationToken)
     {
@@ -76,7 +76,7 @@ public sealed class StandingOrderRepository(IDbContextFactory<TinapayanBMSDbCont
         }
         catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
         {
-            throw new BusinessRuleException($"There's a standing order called {standing.Name} already.", ex);
+            throw new BusinessRuleException($"There is a standing order called {standing.Name} already.", ex);
         }
 
         return saved.Id;
@@ -137,7 +137,7 @@ public sealed class StandingOrderRepository(IDbContextFactory<TinapayanBMSDbCont
         catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
         {
             throw new BusinessRuleException(
-                "Some of those orders were made on another PC just now, or a store has an order with one of their numbers already. Generate again to make the rest.", ex);
+                "Some of those orders were made on another computer just now, or a store has an order with one of their numbers already. Generate again to make the rest.", ex);
         }
 
         return count;

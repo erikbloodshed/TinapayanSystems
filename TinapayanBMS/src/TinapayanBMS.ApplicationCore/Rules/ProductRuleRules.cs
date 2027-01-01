@@ -29,12 +29,12 @@ public static class ProductRuleRules
 
         if (rule.DailyCapacity is <= 0m)
         {
-            throw new BusinessRuleException("What the shop can make in a day must be more than 0, or leave it empty for no limit.");
+            throw new BusinessRuleException("What the business can make in a day must be more than 0, or leave it empty for no limit.");
         }
 
         if (rule.MaxPerDay is <= 0m)
         {
-            throw new BusinessRuleException("QA's most a day must be more than 0, or leave it empty.");
+            throw new BusinessRuleException("QA's daily maximum must be more than 0, or leave it empty.");
         }
 
         foreach (var (text, what) in new[]

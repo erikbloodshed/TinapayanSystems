@@ -62,7 +62,7 @@ public static class WorksheetRules
     {
         if (mixes.Count == 0)
         {
-            throw new BusinessRuleException("There's nothing to record: the worksheet has no mixes.");
+            throw new BusinessRuleException("There is nothing to record: the worksheet has no mixes.");
         }
 
         if (groups.Count == 0)

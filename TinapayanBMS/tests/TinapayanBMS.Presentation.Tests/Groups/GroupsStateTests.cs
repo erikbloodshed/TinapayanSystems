@@ -201,7 +201,7 @@ public class GroupsStateTests(DatabaseFixture fixture) : PersistenceTestBase(fix
         answer = UnsavedChangesAnswer.DontSave;
         (await view.CloseTabAsync(tab)).Should().BeTrue();
         view.Tabs.All.Should().BeEmpty();
-        (await StoredAsync(main.Id)).UseByHours.Should().BeNull("Don't Save saves nothing");
+        (await StoredAsync(main.Id)).UseByHours.Should().BeNull("Do not Save saves nothing");
     });
 
     [Test]
@@ -218,7 +218,7 @@ public class GroupsStateTests(DatabaseFixture fixture) : PersistenceTestBase(fix
         await form.SaveCommand.ExecuteAsync();
 
         form.ErrorMessage.Should().Be(SavedVersionRules.SavedSinceText("Dry Mix"));
-        (form.EditingUseByHours, form.HasUnsavedChanges).Should().Be((12, true), "what's typed stays");
+        (form.EditingUseByHours, form.HasUnsavedChanges).Should().Be((12, true), "what is typed stays");
         (await StoredAsync(dry.Id)).Should().Match<ComponentGroup>(g => g.Name == "Dry Mix" && g.UseByHours == null);
 
         (await view.CloseTabAsync(view.Tabs.Active!)).Should().BeTrue();
@@ -262,7 +262,7 @@ public class GroupsStateTests(DatabaseFixture fixture) : PersistenceTestBase(fix
 
         view.Form!.ErrorMessage.Should().Be(SavedVersionRules.SavedSinceText("Wetter"));
         (await StoredAsync(wet.Id)).Name.Should().Be("Wetter");
-        view.Form.EditingUseByHours.Should().Be(6, "what's typed stays");
+        view.Form.EditingUseByHours.Should().Be(6, "what is typed stays");
     });
 
     [Test]

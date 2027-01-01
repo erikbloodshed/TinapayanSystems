@@ -71,7 +71,7 @@ public class SmsOrderImportTests(DatabaseFixture fixture) : PersistenceTestBase(
         var order = await TakenAsync("SO-2026-0001");
         (order.Kind, order.Status, order.CustomerName, order.NeededOn, order.NeededAt, order.Fulfillment, order.ReceivedAt).Should().Be(
             (OrderKind.SalesOrder, OrderStatus.Received, "Kainan sa Kanto", new DateOnly(2026, 12, 8), new TimeOnly(6, 30), Fulfillment.Delivery, Confirmed));
-        order.Notes.Should().Be("Customer's ref. PO 17. Ring the bell Not made here: Coffee.");
+        order.Notes.Should().Be("Customer's ref. PO 17. Ring the bell Not made in-house: Coffee.");
         order.Lines.Select(l => (l.ProductId, l.ProductName, l.Quantity)).Should().Equal((1, "Pandesal", 100m));
         (await Orders.GetSummariesAsync(Cancellation)).Single().StoreName.Should().Be(SmsOrderImport.StoreName);
     }
@@ -148,9 +148,9 @@ public class SmsOrderImportTests(DatabaseFixture fixture) : PersistenceTestBase(
         var fourth = await import.ImportAsync(Cancellation);
 
         first.Added.Should().Be(1);
-        first.NeedsAttention.Should().ContainSingle().Which.Should().StartWith("SO-2026-0001 couldn't be taken into the Order Register: Give the customer's name");
+        first.NeedsAttention.Should().ContainSingle().Which.Should().StartWith("SO-2026-0001 could not be taken into the Order Register: Give the customer's name");
         second.NeedsAttention.Should().BeEmpty();
-        SmsSettings.ReadSince(_viewState).Should().Be(Confirmed.AddMinutes(10), "the import moves on past an order it couldn't take");
+        SmsSettings.ReadSince(_viewState).Should().Be(Confirmed.AddMinutes(10), "the import moves on past an order it could not take");
         third.Added.Should().Be(1);
         _sms.AskedFor.Should().Equal("SO-2026-0001", "SO-2026-0001");
         fourth.ChangedAny.Should().BeFalse();
@@ -170,7 +170,7 @@ public class SmsOrderImportTests(DatabaseFixture fixture) : PersistenceTestBase(
 
         cancelled.Should().Be(SmsImport.None with { NeedsAttention = cancelled.NeedsAttention });
         cancelled.NeedsAttention.Should().BeEmpty();
-        _sms.AskedFor.Should().BeEmpty("the cancelling came with the changes, and after it there's nothing to try again");
+        _sms.AskedFor.Should().BeEmpty("the cancelling came with the changes, and after it there is nothing to try again");
         (await Orders.GetSummariesAsync(Cancellation)).Should().BeEmpty();
     }
 
@@ -227,7 +227,7 @@ public class SmsOrderImportTests(DatabaseFixture fixture) : PersistenceTestBase(
         again.NeedsAttention.Should().BeEmpty("each change is told once, though the next import asks for it again");
         imported.NeedsAttention.Should().SatisfyRespectively(
             first => first.Should().StartWith("SO-2026-0001 changed in TinapayanSMS after Production answered it"),
-            second => second.Should().Be("SO-2026-0002 was cancelled in TinapayanSMS after Production accepted it: take it off the schedule by hand."));
+            second => second.Should().Be("SO-2026-0002 was cancelled in TinapayanSMS after Production accepted it: remove it from the schedule manually."));
         (await TakenAsync("SO-2026-0001")).Lines.Single().Quantity.Should().Be(100m);
         (await TakenAsync("SO-2026-0002")).Status.Should().Be(OrderStatus.Accepted);
     }

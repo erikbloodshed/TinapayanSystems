@@ -12,7 +12,7 @@ namespace TinapayanBMS.Components.Tests.Printing;
 /// <summary>
 /// A recorded session's printouts, as the WPF app's PackPrintLayoutTests had them: the weighing sheet's mixes and groups,
 /// with a whole batch's and a half batch's grams and the packs they make, and the labels, 21 to a page; both on Settings
-/// → Printing's page, with the shop's heading.
+/// → Printing's page, with the business's heading.
 /// </summary>
 public class SessionPrintoutsTests
 {
@@ -33,7 +33,7 @@ public class SessionPrintoutsTests
             "Main Pack #41 · ½ batch #43 · keeps",
             "Wet Pack #42 · ½ batch #44 · use by Mon 2 Nov, 5:30 PM");
         var main = sheet.FindAll("table")[0];
-        main.QuerySelectorAll("th").Select(th => th.TextContent).Should().Equal("Ingredient", "A Batch (g)", "½ Batch (g)");
+        main.QuerySelectorAll("th").Select(th => th.TextContent).Should().Equal("Ingredient", "Per Batch (g)", "½ Batch (g)");
         main.QuerySelectorAll("tbody td").Select(td => td.TextContent).Should().Equal("Flour", "1,000", "500");
         main.QuerySelectorAll("tfoot td").Select(td => td.TextContent).Should().Equal("Total", "1,000", "500");
     }

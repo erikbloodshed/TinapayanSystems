@@ -67,7 +67,7 @@ public abstract class PersistenceTestBase(DatabaseFixtureBase fixture)
     /// <summary>
     /// A Batch Sheet weighed and ready for its steps: an accepted order (R-1, 40 Pandesal for Saturday 5 Dec 2026), its
     /// schedule prepared by Ana Reyes and approved by Ben Cruz, one sheet issued, and its two kits, Dry (1,000 g of flour)
-    /// and Wet (600 g of water), weighed against it. The shop's staff, with Dana Go a Storekeeper and Eli Tan the Line Lead.
+    /// and Wet (600 g of water), weighed against it. The business's staff, with Dana Go a Storekeeper and Eli Tan the Line Lead.
     /// </summary>
     protected async Task<(int SheetId, int OrderId)> WeighedSheetAsync()
     {

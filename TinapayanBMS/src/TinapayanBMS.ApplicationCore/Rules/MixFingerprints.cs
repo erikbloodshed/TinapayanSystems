@@ -31,7 +31,7 @@ public static class MixFingerprints
     {
         null => null,
         _ when now is null => "Its mix is no longer in TinapayanRMS.",
-        _ when now != weighed => "Its mix has changed in TinapayanRMS since it was weighed: check it against the recipe before it's used.",
+        _ when now != weighed => "Its mix has changed in TinapayanRMS since it was weighed: check it against the recipe before it is used.",
         _ => null,
     };
 }

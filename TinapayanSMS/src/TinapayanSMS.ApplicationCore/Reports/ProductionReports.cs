@@ -63,14 +63,14 @@ public static class ProductionReports
     {
         if (produced < 0m || produced > MaxProduced)
         {
-            throw new BusinessRuleException($"What's made must be from 0 to {MaxProduced:#,0}.");
+            throw new BusinessRuleException($"What is made must be from 0 to {MaxProduced:#,0}.");
         }
     }
 
     /// <summary>A count typed over one changed or added on another PC since the report was read: refused, naming <paramref name="name"/>.</summary>
     public static SavedSinceException CountedSince(string name, Exception? innerException = null) =>
-        new($"Someone else typed what's made of {name} since you ran the report, so yours wasn't saved. The report shows "
-            + "theirs now: type yours again if it's still right.", innerException ?? new InvalidOperationException(name));
+        new($"Another user entered what is made of {name} since you ran the report, so yours was not saved. The report shows "
+            + "theirs now: enter yours again if it is still correct.", innerException ?? new InvalidOperationException(name));
 
     public static ProductionReport Of(IReadOnlyList<SalesOrder> orders, IReadOnlyList<ProductionCount> counts, DateOnly from, DateOnly to)
     {

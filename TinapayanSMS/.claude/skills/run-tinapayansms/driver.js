@@ -100,7 +100,7 @@ const [port, command, ...args] = process.argv.slice(2);
   process.exit(1);
 });
 
-const NOT_DRAWING = "FAIL the web view draws no frames, so no dialog can open: what needs one wasn't checked. Run it again.";
+const NOT_DRAWING = "FAIL the web view draws no frames, so no dialog can open: what needs one was not checked. Run it again.";
 
 // Every screen, then Settings' tabs in its dialog, then the first record in each record view's list, as a check before an install: each
 // visit is waited out and read for what a failure shows. Picking a record writes nothing but the view state, as any pick
@@ -146,7 +146,7 @@ async function smoke(page, quiet) {
 
   const open = async address => {
     if (!(await visit(page, address))) {
-      console.log(`FAIL ${address} didn't open: its address never showed`);
+      console.log(`FAIL ${address} did not open: its address never showed`);
       failures++;
     }
   };
@@ -176,7 +176,7 @@ async function smoke(page, quiet) {
       const shown = await page.evaluate(() => document.querySelector('.settings-dialog .settings-tab.active')?.textContent.trim());
       await check(`settings: ${tab}`);
       if (shown !== tab) {
-        console.log(`FAIL settings: ${tab} wasn't shown (${shown ?? 'none'} was)`);
+        console.log(`FAIL settings: ${tab} was not shown (${shown ?? 'none'} was)`);
         failures++;
       }
     }
@@ -203,7 +203,7 @@ async function smoke(page, quiet) {
     await settled(page);
     const state = await check(`${screen}: ${name ?? '(no record)'}`);
     if (name && !new RegExp(`^/${screen}/\\d+$`).test(state.path)) {
-      console.log(`FAIL ${screen}: picking ${name} didn't open it at its own address`);
+      console.log(`FAIL ${screen}: picking ${name} did not open it at its own address`);
       failures++;
     }
   }
@@ -328,7 +328,7 @@ async function closeCheck(page, browser) {
     name: document.getElementById('product-name')?.value,
   }));
   if (!kept || !state.dirty || state.name !== edited) {
-    return fail(`Cancel didn't keep the window and the edit (dialog closed: ${kept}, unsaved: ${state.dirty}, name: ${state.name})`);
+    return fail(`Cancel did not keep the window and the edit (dialog closed: ${kept}, unsaved: ${state.dirty}, name: ${state.name})`);
   }
   console.log('ok   Close answered Cancel: the window stays, the edit kept');
 

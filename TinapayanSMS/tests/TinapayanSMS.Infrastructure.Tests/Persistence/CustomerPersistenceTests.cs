@@ -53,7 +53,7 @@ public class CustomerPersistenceTests(DatabaseFixture fixture) : PersistenceTest
         var sameName = () => customers.SaveAsync(new Customer { Code = "C-0002", Name = "KAINAN SA KANTO" }, Cancellation);
 
         await sameCode.Should().ThrowAsync<BusinessRuleException>().WithMessage("Another customer has the code*");
-        await sameName.Should().ThrowAsync<BusinessRuleException>().WithMessage("There's a customer named*");
+        await sameName.Should().ThrowAsync<BusinessRuleException>().WithMessage("There is a customer named*");
     }
 
     [Test]

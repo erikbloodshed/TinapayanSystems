@@ -199,7 +199,7 @@ public sealed class RequirementsState : ScreenState
 
     public void Pick(MaterialRequirement requirement) => Selected = requirement;
 
-    /// <summary>"PS-2026-0001 rev 1 · Sat 5 Dec": a schedule as the Work Out picker names it.</summary>
+    /// <summary>"PS-2026-0001 rev 1 · Sat 5 Dec": a schedule as the Calculate picker names it.</summary>
     public static string ScheduleText(SavedPlan plan) =>
         $"{plan.ScheduleNumber} rev {plan.Revision}" + (plan.MakeOn is { } day ? " · " + day.ToString("ddd d MMM", CultureInfo.CurrentCulture) : string.Empty);
 
@@ -221,7 +221,7 @@ public sealed class RequirementsState : ScreenState
         return (missing, lacking) switch
         {
             ( > 0, _) => $"{missing} not in MMS",
-            (_, 0) => "Nothing short",
+            (_, 0) => "No shortage",
             _ => $"{lacking} short",
         };
     }
@@ -265,8 +265,8 @@ public sealed class RequirementsState : ScreenState
         ScheduleToWorkOut = null;
         await ReadAsync();
         Selected = Requirements.FirstOrDefault(r => r.Id == made.Id);
-        SuccessMessage = $"{made.Number} was worked out for {made.ScheduleNumber}: {made.Lines.Count} raw materials. Next: count pre-weigh."
-            + (unread is null ? string.Empty : $" The warehouse's stock wasn't read: {unread}");
+        SuccessMessage = $"{made.Number} was calculated for {made.ScheduleNumber}: {made.Lines.Count} raw materials. Next: count pre-weigh."
+            + (unread is null ? string.Empty : $" The warehouse's stock was not read: {unread}");
     }
 
     private async Task CountAsync()

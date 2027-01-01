@@ -569,7 +569,7 @@ public sealed partial class SalesOrderForm : RecordScreenState<SalesOrderFormSna
 
         if (Lines.Any(l => l.IsScPwd && l.DiscountPercent != 0m))
         {
-            warnings.Add("A Senior Citizen's or PWD's line takes no other discount: the law gives the higher of the two. Take one off.");
+            warnings.Add("A Senior Citizen's or PWD's line takes no other discount: the law gives the higher of the two. Remove one.");
         }
 
         Warnings = warnings;

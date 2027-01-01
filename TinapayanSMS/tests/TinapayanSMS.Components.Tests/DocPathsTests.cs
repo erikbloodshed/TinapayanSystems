@@ -23,7 +23,7 @@ public partial class DocPathsTests
         var root = RepositoryRoot();
         var missing = Guides(root).SelectMany(guide => MissingFrom(guide, root)).ToList();
 
-        missing.Should().BeEmpty("a guide names only what's in the repository");
+        missing.Should().BeEmpty("a guide names only what is in the repository");
     }
 
     private static IEnumerable<string> Guides(string root) =>
@@ -82,7 +82,7 @@ public partial class DocPathsTests
             folder = folder.Parent;
         }
 
-        return folder?.FullName ?? throw new InvalidOperationException("The tests aren't running under the repository's folder.");
+        return folder?.FullName ?? throw new InvalidOperationException("The tests are not running under the repository's folder.");
     }
 
     [GeneratedRegex(@"`([^`\r\n]+)`")]

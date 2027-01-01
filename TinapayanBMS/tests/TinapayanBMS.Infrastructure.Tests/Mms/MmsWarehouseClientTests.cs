@@ -66,8 +66,8 @@ public sealed class MmsWarehouseClientTests : IDisposable
     }
 
     [Test]
-    [Arguments(HttpStatusCode.Unauthorized, "*didn't accept this PC's key*")]
-    [Arguments(HttpStatusCode.NotFound, "*older than this app*")]
+    [Arguments(HttpStatusCode.Unauthorized, "*did not accept this computer's key*")]
+    [Arguments(HttpStatusCode.NotFound, "*older than this application*")]
     [Arguments(HttpStatusCode.InternalServerError, "*answered with an error (500)*")]
     public async Task What_s_wrong_with_the_line_says_what_to_check(HttpStatusCode answered, string said)
     {
@@ -80,13 +80,13 @@ public sealed class MmsWarehouseClientTests : IDisposable
     public async Task Another_app_there_or_no_address_or_one_without_HTTPS_is_refused_before_the_key_goes_anywhere()
     {
         var anotherApp = () => Client(HttpStatusCode.OK, """{"name":"TinapayanRMS","version":"1","department":""}""").GetStatusAsync(Cancellation);
-        await anotherApp.Should().ThrowAsync<MmsUnavailableException>().WithMessage("*isn't MMS Server*");
+        await anotherApp.Should().ThrowAsync<MmsUnavailableException>().WithMessage("*is not MMS Server*");
         _asked.Clear();
 
         var plain = () => Client(HttpStatusCode.OK, "{}", new MmsSettings("http://office-pc:5292", "s3cret")).GetStatusAsync(Cancellation);
         await plain.Should().ThrowAsync<MmsUnavailableException>().WithMessage("*give it as https://*");
         var off = () => Client(HttpStatusCode.OK, "{}", MmsSettings.Off).GetStatusAsync(Cancellation);
-        await off.Should().ThrowAsync<MmsUnavailableException>().WithMessage("*isn't connected to the warehouse*");
+        await off.Should().ThrowAsync<MmsUnavailableException>().WithMessage("*is not connected to the warehouse*");
         _asked.Should().BeEmpty();
     }
 
@@ -100,7 +100,7 @@ public sealed class MmsWarehouseClientTests : IDisposable
         var first = () => client.GetStatusAsync(Cancellation);
         var shown = (await first.Should().ThrowAsync<UntrustedMmsException>()).Which;
         (shown.Fingerprint, shown.Changed).Should().Be((server.Fingerprint, false));
-        server.KeysSeen.Should().BeEmpty("nothing is sent to a server that isn't trusted");
+        server.KeysSeen.Should().BeEmpty("nothing is sent to a server that is not trusted");
 
         new MmsSettings(server.Address, "s3cret", server.Fingerprint).WriteTo(_viewState);
         (await client.GetStatusAsync(Cancellation)).Department.Should().Be("Production");

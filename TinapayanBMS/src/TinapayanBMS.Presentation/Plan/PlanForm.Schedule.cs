@@ -9,7 +9,7 @@ using TinapayanBMS.Presentation.Orders;
 namespace TinapayanBMS.Presentation.Plan;
 
 /// <summary>
-/// A plan made from orders: the Production Schedule of SOP-PRD-001 (steps 5, 9 and 10). Take the Orders combines a day's
+/// A plan made from orders: the Production Schedule of SOP-PRD-001 (steps 5, 9 and 10). Load Orders combines a day's
 /// accepted orders into the plan's lines, whole batches only; the plan keeps the orders it covers, gets its number as it's
 /// first saved, and once the Production Supervisor approves it (someone other than who prepared it), what it makes is fixed
 /// until it's revised. Its printout is the schedule the floor works to.
@@ -89,14 +89,14 @@ public sealed partial class PlanForm
 
     private DateOnly _ordersDay;
 
-    /// <summary>The day Take the Orders takes the accepted orders of.</summary>
+    /// <summary>The day Load Orders takes the accepted orders of.</summary>
     public DateOnly OrdersDay
     {
         get => _ordersDay;
         set => RaiseAndSetIfChanged(ref _ordersDay, value);
     }
 
-    /// <summary>Take the Orders: the day's accepted orders on no other plan, combined into the plan's lines.</summary>
+    /// <summary>Load Orders: the day's accepted orders on no other plan, combined into the plan's lines.</summary>
     public ScreenCommand TakeOrdersCommand { get; private set; } = null!;
 
     /// <summary>Approve: asks who approves it, and approves the saved schedule (control C8).</summary>
@@ -183,7 +183,7 @@ public sealed partial class PlanForm
         if (orders.Count == 0)
         {
             throw new BusinessRuleException(
-                $"There are no accepted orders for {day.ToString("ddd d MMM", CultureInfo.CurrentCulture)} that aren't on another plan.");
+                $"There are no accepted orders for {day.ToString("ddd d MMM", CultureInfo.CurrentCulture)} that are not on another plan.");
         }
 
         var kept = Lines.ToDictionary(l => l.ProductId, l => (l.Shift, l.LineOrOven));

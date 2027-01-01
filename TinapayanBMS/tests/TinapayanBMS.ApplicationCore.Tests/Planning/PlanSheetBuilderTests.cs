@@ -96,8 +96,8 @@ public class PlanSheetBuilderTests
 
         sheet.Mixes.Should().BeEmpty();
         sheet.Notes.Should().Equal(
-            "Pandesal: its Dough has no weight per piece or yield yet, so it isn't planned.",
-            "A product in the plan is no longer there, so it isn't planned.");
+            "Pandesal: its Dough has no weight per piece or yield yet, so it is not planned.",
+            "A product in the plan no longer exists, so it is not planned.");
     }
 
     [Test]

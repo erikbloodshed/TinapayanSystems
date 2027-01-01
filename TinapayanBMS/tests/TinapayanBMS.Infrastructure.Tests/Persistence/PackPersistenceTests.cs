@@ -48,7 +48,7 @@ public class PackPersistenceTests(DatabaseFixture fixture) : PersistenceTestBase
     {
         var refused = () => CreateRepository().RecordAsync(new PrepSession { PreparedAt = Weighed, SourceDescription = "Nothing" }, Cancellation);
 
-        await refused.Should().ThrowAsync<BusinessRuleException>().WithMessage("There's nothing to record: the worksheet has no packs.");
+        await refused.Should().ThrowAsync<BusinessRuleException>().WithMessage("There is nothing to record: the worksheet has no packs.");
     }
 
     [Test]

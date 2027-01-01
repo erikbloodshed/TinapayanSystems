@@ -34,7 +34,7 @@ public class ProductionWorkbookTests
         using var stream = new MemoryStream(ProductionWorkbook.Of(report));
         var sheet = engine.Excel.Workbooks.Open(stream).Worksheets["Production"];
 
-        Row(sheet, 1).Should().Equal("Needed On", "Made Here", "Code", "Product", "Unit", "Ordered", "Produced", "Still to Make", "Order", "Customer", "Needed At", "Pickup or Delivery", "Quantity");
+        Row(sheet, 1).Should().Equal("Needed On", "Made In-House", "Code", "Product", "Unit", "Ordered", "Produced", "Remaining", "Order", "Customer", "Needed At", "Pickup or Delivery", "Quantity");
         Row(sheet, 2)[1..8].Should().Equal("Yes", "PAN-001", "Pandesal", "pc", "500", "300", "200");
         Row(sheet, 3)[8..].Should().Equal("SO-2026-0001", "Kainan sa Kanto", "6:00 AM", "Delivery", "300");
         Row(sheet, 4)[8..].Should().Equal("SO-2026-0002", "Lito's Carinderia", "Any time", "Pickup, handed over", "200");

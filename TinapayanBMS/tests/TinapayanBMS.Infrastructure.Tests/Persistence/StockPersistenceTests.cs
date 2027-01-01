@@ -47,8 +47,8 @@ public class StockPersistenceTests(DatabaseFixture fixture) : PersistenceTestBas
         (await repository.GetLotsAsync(Cancellation)).Single().Grams.Should().Be(23500m, "the lot is matched ignoring case");
         var loss = (await repository.GetCardAsync(1, Cancellation))[^1];
         (loss.Kind, loss.Quantity, loss.Reason, loss.ConfirmedBy).Should().Be((StockMovementKind.Loss, -1500m, "Torn sack", "Carla Diaz"));
-        (await beyond.Should().ThrowAsync<BusinessRuleException>()).WithMessage("Pre-weigh's card has 23,500 g of Flour, lot GM-1101, so 30,000 g can't be taken*");
-        (await notQa.Should().ThrowAsync<BusinessRuleException>()).WithMessage("Pia Santos isn't an active QA*");
+        (await beyond.Should().ThrowAsync<BusinessRuleException>()).WithMessage("Pre-weigh's card has 23,500 g of Flour, lot GM-1101, so 30,000 g cannot be taken*");
+        (await notQa.Should().ThrowAsync<BusinessRuleException>()).WithMessage("Pia Santos is not an active QA*");
     }
 
     [Test]
@@ -82,9 +82,9 @@ public class StockPersistenceTests(DatabaseFixture fixture) : PersistenceTestBas
         await stale.Should().ThrowAsync<BusinessRuleException>();
         sar = (await repository.GetAdjustmentsAsync(Cancellation)).Single();
         var notManagement = () => repository.DecideAdjustmentAsync(sar.Id, sar.Version, true, "Ana Reyes", Arrived, Cancellation);
-        (await notManagement.Should().ThrowAsync<BusinessRuleException>()).WithMessage("Ana Reyes isn't an active Upper Management*");
+        (await notManagement.Should().ThrowAsync<BusinessRuleException>()).WithMessage("Ana Reyes is not an active Upper Management*");
         await repository.DecideAdjustmentAsync(sar.Id, sar.Version, true, "Uma Lim", Arrived.AddDays(1), Cancellation);
-        (await repository.GetLotsAsync(Cancellation)).Single().Grams.Should().Be(25000m, "nothing changes the card before it's posted");
+        (await repository.GetLotsAsync(Cancellation)).Single().Grams.Should().Be(25000m, "nothing changes the card before it is posted");
         sar = (await repository.GetAdjustmentsAsync(Cancellation)).Single();
         await repository.PostAdjustmentAsync(sar.Id, sar.Version, "Dana Go", Arrived.AddDays(2), Cancellation);
 

@@ -106,7 +106,7 @@ public class StandingOrdersStateTests(DatabaseFixture fixture) : PersistenceTest
         var form = await SavedAsync(view);
         var repository = new StandingOrderRepository(CreateDbContextFactory());
         var other = (await repository.GetAllAsync(Cancellation)).Single();
-        other.Notes = "From the other PC";
+        other.Notes = "From the other computer";
         await repository.SaveAsync(other, Cancellation);
 
         ((IUndoRecorder)form).AsUndoStep(() => form.Notes = "Mine");

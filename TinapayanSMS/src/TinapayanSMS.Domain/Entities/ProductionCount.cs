@@ -23,7 +23,7 @@ public sealed class ProductionCount
     /// <summary>How many have been made, in <see cref="Unit"/>: 0 and up, more than ordered being extra.</summary>
     public decimal Produced { get; set; }
 
-    /// <summary>When it was last typed, the shop's local time.</summary>
+    /// <summary>When it was last typed, the business's local time.</summary>
     public DateTime ChangedAt { get; set; }
 
     /// <summary>PostgreSQL's xmin: a count typed over one changed on another PC since it was read is refused.</summary>

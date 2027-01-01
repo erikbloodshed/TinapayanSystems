@@ -109,7 +109,7 @@ public class SavedBatchesStateTests(DatabaseFixture fixture) : PersistenceTestBa
         form.LayoutNote.Should().Be("Ube Tart no longer uses Sweet Dough.");
         form.Multiplier = 3m;
         await form.SaveCommand.ExecuteAsync();
-        form.ErrorMessage.Should().Be("Ube Tart no longer uses Sweet Dough. Untick it, then save.");
+        form.ErrorMessage.Should().Be("Ube Tart no longer uses Sweet Dough. Clear it, then save.");
 
         form.Tick(stale, false);
         await form.SaveCommand.ExecuteAsync();

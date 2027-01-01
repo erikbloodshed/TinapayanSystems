@@ -51,7 +51,7 @@ public class StockStateTests(DatabaseFixture fixture) : PersistenceTestBase(fixt
         stock.LossBy = "Dana Go";
         stock.LossGrams = 1500m;
         stock.LossReason = "Torn sack";
-        stock.RecordLossCommand.CanExecute().Should().BeFalse("QA hasn't initialled it");
+        stock.RecordLossCommand.CanExecute().Should().BeFalse("QA has not initialled it");
         stock.LossConfirmedBy = "Carla Diaz";
         await stock.RecordLossCommand.ExecuteAsync();
 

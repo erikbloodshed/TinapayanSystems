@@ -20,7 +20,7 @@ public static class PlanWorkbook
             new("Units", l => l.Units, ExcelWorkbook.Whole),
             new("Pieces", l => l.PiecesText),
             new("Made", l => l.MadeUnits, ExcelWorkbook.Whole),
-            new("Left Over", l => l.LeftoverUnits, ExcelWorkbook.Whole),
+            new("Excess", l => l.LeftoverUnits, ExcelWorkbook.Whole),
             new("Sales", l => l.Sales, ExcelWorkbook.Money),
             new("Profit", l => l.Profit, ExcelWorkbook.Money));
 
@@ -37,7 +37,7 @@ public static class PlanWorkbook
             }
         }
 
-        var sheet = new ExcelSheet("Mixing Sheet", ["Mix", "For", "Batches", "A Batch (g)", "In All (g)", "Spare"], [null, null, null, ExcelWorkbook.OneDecimal, ExcelWorkbook.OneDecimal, null], rows)
+        var sheet = new ExcelSheet("Mixing Sheet", ["Mix", "For", "Batches", "Per Batch (g)", "Total (g)", "Spare"], [null, null, null, ExcelWorkbook.OneDecimal, ExcelWorkbook.OneDecimal, null], rows)
         {
             DetailRows = details,
         };
@@ -46,10 +46,10 @@ public static class PlanWorkbook
             new("Type", r => r.Type),
             new("Needed", r => r.Needed, ExcelWorkbook.OneDecimal),
             new("Unit", r => r.Unit),
-            new("Buy", r => r.Buy, ExcelWorkbook.Whole),
-            new("Buy In", r => r.BuyUnit),
+            new("Purchase", r => r.Buy, ExcelWorkbook.Whole),
+            new("Purchase Unit", r => r.BuyUnit),
             new("Cost", r => r.Cost, ExcelWorkbook.Money),
-            new("Buy Cost", r => r.BuyCost, ExcelWorkbook.Money));
+            new("Purchase Cost", r => r.BuyCost, ExcelWorkbook.Money));
         return ExcelWorkbook.Build(plan, sheet, requisition);
     }
 
@@ -58,9 +58,9 @@ public static class PlanWorkbook
         new("Plans", r => r.Plans, ExcelWorkbook.Whole),
         new("Planned", r => r.PlannedPieces, ExcelWorkbook.Whole),
         new("Made", r => r.MadePieces, ExcelWorkbook.Whole),
-        new("Short %", r => r.ShortPercent, ExcelWorkbook.OneDecimal),
-        new("Left Over", r => r.LeftoverPieces, ExcelWorkbook.Whole),
-        new("Left Over %", r => r.LeftoverPercent, ExcelWorkbook.OneDecimal),
+        new("Shortage %", r => r.ShortPercent, ExcelWorkbook.OneDecimal),
+        new("Excess", r => r.LeftoverPieces, ExcelWorkbook.Whole),
+        new("Excess %", r => r.LeftoverPercent, ExcelWorkbook.OneDecimal),
         new("Wastage %", r => r.WastagePercent, ExcelWorkbook.OneDecimal),
         new("Note", r => r.Note)));
 }

@@ -63,7 +63,7 @@ public class BatchSheetStepsPersistenceTests(DatabaseFixture fixture) : Persiste
         await AddStaffAsync("Fe Ramos", StaffRoles.WetStorekeeper | StaffRoles.QualityAssurance);
 
         var byPlanner = async () => await RecordAllAsync(sheetId, "Ana Reyes");
-        (await byPlanner.Should().ThrowAsync<BusinessRuleException>()).WithMessage("Ana Reyes isn't an active Storekeeper in Settings → Staff*");
+        (await byPlanner.Should().ThrowAsync<BusinessRuleException>()).WithMessage("Ana Reyes is not an active Storekeeper in Settings → Staff*");
 
         await RecordAllAsync(sheetId, "Fe Ramos");
         var selfCheck = async () => await Sheets().CheckAsync(sheetId, await VersionAsync(sheetId), "Fe Ramos", true, null, At, Cancellation);
@@ -91,9 +91,9 @@ public class BatchSheetStepsPersistenceTests(DatabaseFixture fixture) : Persiste
         var day = new DateOnly(2026, 12, 5);
 
         await checks.AddAsync(new DailyCheck { Day = day, At = new TimeOnly(5, 0), Kind = DailyCheckKind.Scale, Equipment = "Scale 1", Expected = 500m, Reading = 500.2m, IsWithin = true, CheckedBy = "Ana Reyes" }, Cancellation);
-        await checks.AddAsync(new DailyCheck { Day = day, At = new TimeOnly(5, 10), Kind = DailyCheckKind.Chiller, Equipment = "Chiller A", Expected = 5m, Reading = 7m, IsWithin = false, ActionTaken = "QA told", CheckedBy = "Ben Cruz" }, Cancellation);
+        await checks.AddAsync(new DailyCheck { Day = day, At = new TimeOnly(5, 10), Kind = DailyCheckKind.Chiller, Equipment = "Chiller A", Expected = 5m, Reading = 7m, IsWithin = false, ActionTaken = "QA notified", CheckedBy = "Ben Cruz" }, Cancellation);
         var byPlanner = () => checks.ReviewAsync(day, "Ana Reyes", At, Cancellation);
-        (await byPlanner.Should().ThrowAsync<BusinessRuleException>()).WithMessage("Ana Reyes isn't an active QA*");
+        (await byPlanner.Should().ThrowAsync<BusinessRuleException>()).WithMessage("Ana Reyes is not an active QA*");
 
         await checks.ReviewAsync(day, "Carla Diaz", At, Cancellation);
         var late = () => checks.AddAsync(new DailyCheck { Day = day, At = new TimeOnly(9, 0), Kind = DailyCheckKind.Chiller, Equipment = "Chiller A", Reading = 4m, IsWithin = true, CheckedBy = "Ben Cruz" }, Cancellation);

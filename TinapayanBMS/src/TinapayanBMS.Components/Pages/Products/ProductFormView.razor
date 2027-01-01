@@ -23,7 +23,7 @@
                 <NumberField ID="product-notice" TValue="int?" @bind-Value="State!.MinimumNoticeHours" Format="N0" Min="0" Max="8784" Placeholder="None"
                              Tooltip="Blank: no minimum" />
             </FormRow>
-            <FormRow Label="Most a Day" For="product-capacity">
+            <FormRow Label="Daily Maximum" For="product-capacity">
                 <NumberField ID="product-capacity" TValue="decimal?" @bind-Value="State!.DailyCapacity" Format="N0" Min="1" Placeholder="No limit"
                              Tooltip="All orders combined" />
             </FormRow>

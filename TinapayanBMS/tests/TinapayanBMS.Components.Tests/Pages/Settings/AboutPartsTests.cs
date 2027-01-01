@@ -7,7 +7,7 @@ using TinapayanBMS.Components.Tests.Fixtures;
 
 namespace TinapayanBMS.Components.Tests.Pages.Settings;
 
-/// <summary>Settings' About in this app: the app, the database it has open, and where it reaches the shop's other apps, never with a key.</summary>
+/// <summary>Settings' About in this app: the app, the database it has open, and where it reaches the business's other apps, never with a key.</summary>
 public class AboutPartsTests
 {
     [Test]

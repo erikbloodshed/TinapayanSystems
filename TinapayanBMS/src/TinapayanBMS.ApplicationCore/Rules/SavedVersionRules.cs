@@ -20,6 +20,6 @@ public static class SavedVersionRules
 
     /// <summary>"Someone else saved Main after you opened it, …": what a refused save says, true of every screen's form.</summary>
     public static string SavedSinceText(string name) =>
-        $"Someone else saved {name} after you opened it, so your changes weren't saved. They're still on the form: note them, "
-        + $"open {name} again without saving to see what was saved, then make yours again.";
+        $"Another user saved {name} after you opened it, so your changes were not saved. They are still on the form: note them, "
+        + $"open {name} again without saving to see what was saved, then make your changes again.";
 }

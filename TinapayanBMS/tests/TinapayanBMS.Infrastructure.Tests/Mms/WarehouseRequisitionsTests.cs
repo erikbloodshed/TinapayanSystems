@@ -210,7 +210,7 @@ public class WarehouseRequisitionsTests(DatabaseFixture fixture) : PersistenceTe
         await Service.RefreshAsync(Cancellation);
         var gone = () => Service.SendAsync(first, Cancellation);
 
-        (await gone.Should().ThrowAsync<BusinessRuleException>()).WithMessage("PS-2026-0001's requisition isn't here any more*");
+        (await gone.Should().ThrowAsync<BusinessRuleException>()).WithMessage("PS-2026-0001's requisition no longer exists*");
         _warehouse.Filed.Should().ContainSingle();
     }
 
@@ -225,7 +225,7 @@ public class WarehouseRequisitionsTests(DatabaseFixture fixture) : PersistenceTe
         await IssueAsync(planId);
 
         (await Service.GetAllAsync(Cancellation)).Select(r => (r.Number, RequisitionRules.StepOf(r), r.WarehouseReason)).Should().Equal(
-            ("MRS-2026-0001", RequisitionStep.ToApprove, null), ("MRS-2026-0001", RequisitionStep.Cancelled, "TinapayanMMS doesn't have it any more."));
+            ("MRS-2026-0001", RequisitionStep.ToApprove, null), ("MRS-2026-0001", RequisitionStep.Cancelled, "TinapayanMMS no longer has it."));
     }
 
     [Test]
@@ -254,7 +254,7 @@ public class WarehouseRequisitionsTests(DatabaseFixture fixture) : PersistenceTe
         _warehouse.RefusesReturns = "Only 0 g of it is still out.";
         _warehouse.Release(slip.SourceId, 1, "GM-2", new DateOnly(2027, 1, 1), 23000m);
 
-        (await Service.RefreshAsync(Cancellation)).Should().Be("MRS-2026-0001: MMS didn't take what was short. Only 0 g of it is still out. Settle it with the warehouse.");
+        (await Service.RefreshAsync(Cancellation)).Should().Be("MRS-2026-0001: MMS did not accept the shortage. Only 0 g of it is still out. Settle it with the warehouse.");
 
         RequisitionRules.ToCountIn(await LatestAsync()).Select(r => r.Lot).Should().Equal("GM-2");
         (await Service.RefreshAsync(Cancellation)).Should().BeNull();
@@ -273,7 +273,7 @@ public class WarehouseRequisitionsTests(DatabaseFixture fixture) : PersistenceTe
 
         (RequisitionRules.StepOf(rejected), rejected.WarehouseReason).Should().Be((RequisitionStep.Rejected, "Ask for less."));
         (await LatestAsync()).Number.Should().Be("MRS-2026-0002");
-        _warehouse.Filed.Single(f => f.SourceId == first.SourceId).Status.Should().Be(MmsRequisitionStatus.Cancelled, "so it can't be put right and released as well");
+        _warehouse.Filed.Single(f => f.SourceId == first.SourceId).Status.Should().Be(MmsRequisitionStatus.Cancelled, "so it cannot be put right and released as well");
     }
 
     [Test]
@@ -325,7 +325,7 @@ public class WarehouseRequisitionsTests(DatabaseFixture fixture) : PersistenceTe
 
         var trouble = await Service.RefreshAsync(Cancellation);
 
-        trouble.Should().Be("MRS-2026-0009: MMS has no requisition from this app under that id.");
+        trouble.Should().Be("MRS-2026-0009: MMS has no requisition from this application under that id.");
         (await Service.GetAllAsync(Cancellation)).Select(RequisitionRules.StepOf).Should().Equal(RequisitionStep.ToApprove, RequisitionStep.ToRelease);
     }
 

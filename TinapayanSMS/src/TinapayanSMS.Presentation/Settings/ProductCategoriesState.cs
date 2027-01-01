@@ -18,6 +18,6 @@ public sealed class ProductCategoriesState(IProductCategoryRepository categories
     protected override ProductCategoryRow CreateRow() => new();
 
     protected override string DeleteQuestion(IReadOnlyList<string> names) => names.Count == 1
-        ? $"Delete the {names[0]} category? Its products become Uncategorized. This can't be undone."
-        : $"Delete the {Listed(names)} categories? Their products become Uncategorized. This can't be undone.";
+        ? $"Delete the {names[0]} category? Its products become Uncategorized. This cannot be undone."
+        : $"Delete the {Listed(names)} categories? Their products become Uncategorized. This cannot be undone.";
 }

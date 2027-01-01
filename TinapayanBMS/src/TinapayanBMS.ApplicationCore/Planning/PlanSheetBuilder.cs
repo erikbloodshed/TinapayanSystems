@@ -98,13 +98,13 @@ public static class PlanSheetBuilder
         return issue switch
         {
             PlanIssue.NoPieceSize(var productId, var subAssemblyId) =>
-                $"{ProductName(productId)}: its {SectionName(productId, subAssemblyId)} has no weight per piece or yield yet, so it isn't planned.",
+                $"{ProductName(productId)}: its {SectionName(productId, subAssemblyId)} has no weight per piece or yield yet, so it is not planned.",
             PlanIssue.NoLines(var productId, var subAssemblyId) =>
-                $"{ProductName(productId)}: its {SectionName(productId, subAssemblyId)} has no ingredients yet, so it isn't planned.",
-            PlanIssue.HoldsItself(var productId) => $"{ProductName(productId)} holds itself through the products in it, so they aren't all planned.",
-            PlanIssue.MissingProduct => "A product in the plan is no longer there, so it isn't planned.",
-            PlanIssue.MadeWithoutBom(var ingredientId) => $"{nameOf(ingredientId)} is made, but has no ingredients listed, so it isn't prepared: it's weighed as it is.",
-            PlanIssue.BrokenLink(var ingredientId) => $"{nameOf(ingredientId)} isn't linked to what it's cut from, so it's weighed as it is.",
+                $"{ProductName(productId)}: its {SectionName(productId, subAssemblyId)} has no ingredients yet, so it is not planned.",
+            PlanIssue.HoldsItself(var productId) => $"{ProductName(productId)} holds itself through the products in it, so they are not all planned.",
+            PlanIssue.MissingProduct => "A product in the plan no longer exists, so it is not planned.",
+            PlanIssue.MadeWithoutBom(var ingredientId) => $"{nameOf(ingredientId)} is made, but has no ingredients listed, so it is not prepared: it is weighed as it is.",
+            PlanIssue.BrokenLink(var ingredientId) => $"{nameOf(ingredientId)} is not linked to what it is cut from, so it is weighed as it is.",
         };
     }
 

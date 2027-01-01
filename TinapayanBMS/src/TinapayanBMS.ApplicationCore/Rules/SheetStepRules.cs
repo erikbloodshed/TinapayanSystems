@@ -75,7 +75,7 @@ public static class SheetStepRules
 
         if (lines.Any(l => l.ActualGrams < 0m))
         {
-            throw new BusinessRuleException("An actual weight can't be below 0.");
+            throw new BusinessRuleException("An actual weight cannot be below 0.");
         }
     }
 
@@ -93,12 +93,12 @@ public static class SheetStepRules
 
         if (!IsRecorded(kits))
         {
-            throw new BusinessRuleException($"Every kit of {sheet.Number} is recorded before it's check-weighed: each line's actual weight and lot, and who weighed it.");
+            throw new BusinessRuleException($"Every kit of {sheet.Number} is recorded before it is check-weighed: each line's actual weight and lot, and who weighed it.");
         }
 
         if (kits.Any(k => string.Equals(k.WeighedBy?.Trim(), checkedBy.Trim(), StringComparison.OrdinalIgnoreCase)))
         {
-            throw new BusinessRuleException($"{checkedBy.Trim()} weighed one of its kits, so someone else check-weighs it: the person who weighs doesn't check-weigh.");
+            throw new BusinessRuleException($"{checkedBy.Trim()} weighed one of its kits, so another person check-weighs it: the person who weighs does not check-weigh.");
         }
 
         if (passed && kits.SelectMany(k => k.Lines).Where(l => !IsWithinTolerance(l)).Select(l => l.IngredientName).ToList() is { Count: > 0 } outside)
@@ -109,7 +109,7 @@ public static class SheetStepRules
 
         if (!passed && string.IsNullOrWhiteSpace(note))
         {
-            throw new BusinessRuleException("Say what failed, for the kit's Storekeeper to correct.");
+            throw new BusinessRuleException("Specify what failed, for the kit's Storekeeper to correct.");
         }
 
         if (note?.Trim().Length > NoteMaxLength)

@@ -3,7 +3,7 @@
 
 <UndoKeys Screen="State!" Redraw="RedrawNowAsync" />
 
-@* One tab of the Products view: a product the shop sells, its list price (VAT included) and unit, whether it's vatable,
+@* One tab of the Products view: a product the business sells, its list price (VAT included) and unit, whether it's vatable,
    and the TinapayanRMS product it's made as, which TinapayanBMS plans a confirmed order's lines by. *@
 <CascadingValue Value="(IUndoRecorder)State!" IsFixed="true">
     <section class="card header-card">
@@ -44,7 +44,7 @@
             </FormRow>
             <FormRow Label="List Price" For="product-price">
                 <NumberField ID="product-price" TValue="decimal" @bind-Value="State!.Price" Format="N2" Min="0"
-                             Tooltip="Per unit, VAT included if vatable" />
+                             Tooltip="Per unit, VAT-inclusive if vatable" />
             </FormRow>
             <FormRow Label="TinapayanRMS Product" For="product-rms">
                 <NumberField ID="product-rms" TValue="int?" @bind-Value="State!.RmsProductId" Format="N0" Min="1"

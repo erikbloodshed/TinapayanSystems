@@ -26,9 +26,9 @@ public class ProductRuleRulesTests
         ((Action)(() => ProductRuleRules.EnsureValid(new ProductRule { MaxHoursToCustomer = 0 }))).Should().Throw<BusinessRuleException>()
             .WithMessage("The hours from production to the customer run from 1 to 8784, or leave it empty.");
         ((Action)(() => ProductRuleRules.EnsureValid(new ProductRule { DailyCapacity = 0m }))).Should().Throw<BusinessRuleException>()
-            .WithMessage("What the shop can make in a day must be more than 0, or leave it empty for no limit.");
+            .WithMessage("What the business can make in a day must be more than 0, or leave it empty for no limit.");
         ((Action)(() => ProductRuleRules.EnsureValid(new ProductRule { MaxPerDay = -5m }))).Should().Throw<BusinessRuleException>()
-            .WithMessage("QA's most a day must be more than 0, or leave it empty.");
+            .WithMessage("QA's daily maximum must be more than 0, or leave it empty.");
         ((Action)(() => ProductRuleRules.EnsureValid(new ProductRule { StorageInstructions = new string('x', 301) }))).Should().Throw<BusinessRuleException>()
             .WithMessage("Keep the storage instructions to 300 characters.");
     }

@@ -2,7 +2,7 @@ using TinapayanSMS.Domain.Entities;
 
 namespace TinapayanSMS.ApplicationCore.Interfaces;
 
-/// <summary>The products the shop sells.</summary>
+/// <summary>The products the business sells.</summary>
 public interface IProductRepository
 {
     /// <summary>Every product, active or not, by category then name.</summary>

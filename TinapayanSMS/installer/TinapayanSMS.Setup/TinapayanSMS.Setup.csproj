@@ -1,5 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- TinapayanSMS-Setup.exe: the terminal program that installs TinapayanSMS, the shop's one setup
+  <!-- TinapayanSMS-Setup.exe: the terminal program that installs TinapayanSMS, the business's one setup
        (../../../docs/adr/0003-one-setup.md) given what this app is (TinapayanSMSApp). Compiled ahead of time (NativeAOT) into one
        exe that needs nothing installed to run; it asks for an administrator as it starts (app.manifest). Build-Installer
        publishes it, then has it append what it installs to itself (its pack command). -->

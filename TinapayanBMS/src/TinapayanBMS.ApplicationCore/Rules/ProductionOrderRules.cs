@@ -69,17 +69,17 @@ public static class ProductionOrderRules
 
         if (order.Status == OrderStatus.NotAccepted && order.NotAcceptedReason is null)
         {
-            throw new BusinessRuleException("Say why the order isn't accepted: it stays in the register with its reason.");
+            throw new BusinessRuleException("Specify why the order is not accepted: it stays in the register with its reason.");
         }
 
         if (order.Status == OrderStatus.AwaitingAnswer && order.AlternativeOffered is null)
         {
-            throw new BusinessRuleException("Say what alternative was offered.");
+            throw new BusinessRuleException("Specify what alternative was offered.");
         }
 
         if (order.QaDecision != QaDecision.None && order.QaDecidedBy is null)
         {
-            throw new BusinessRuleException("Say who in QA decided.");
+            throw new BusinessRuleException("Specify who in QA decided.");
         }
 
         if (order.QaDecision == QaDecision.AcceptWithConditions && order.QaConditions is null)

@@ -172,18 +172,18 @@ public static class SalesOrderRules
             if (order.ScPwdKind is null || string.IsNullOrWhiteSpace(order.ScPwdName) || string.IsNullOrWhiteSpace(order.ScPwdIdNumber))
             {
                 throw new BusinessRuleException(
-                    "A Senior Citizen or PWD discount needs their card: pick Senior Citizen or PWD, and type their name and ID number as the card has them.");
+                    "A Senior Citizen or PWD discount needs their card: select Senior Citizen or PWD, and type their name and ID number as the card has them.");
             }
         }
 
         if (order.Status != SalesOrderStatus.Draft && order.Lines.Count == 0)
         {
-            throw new BusinessRuleException("An order with no products can't be confirmed. Add what the customer ordered.");
+            throw new BusinessRuleException("An order with no products cannot be confirmed. Add what the customer ordered.");
         }
 
         if (order.Status == SalesOrderStatus.Cancelled && string.IsNullOrWhiteSpace(order.CancelReason))
         {
-            throw new BusinessRuleException("Say why the order is cancelled.");
+            throw new BusinessRuleException("Specify why the order is cancelled.");
         }
     }
 
@@ -235,7 +235,7 @@ public static class SalesOrderRules
         if (line.IsScPwd && line.DiscountPercent != 0m)
         {
             throw new BusinessRuleException(
-                $"{line.ProductName} has the Senior Citizen or PWD discount and a discount of its own. The law gives the higher of the two, not both: take one off.");
+                $"{line.ProductName} has the Senior Citizen or PWD discount and a discount of its own. The law gives the higher of the two, not both: remove one.");
         }
     }
 

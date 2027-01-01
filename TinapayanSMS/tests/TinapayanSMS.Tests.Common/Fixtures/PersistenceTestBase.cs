@@ -81,7 +81,7 @@ public abstract class PersistenceTestBase(DatabaseFixtureBase fixture)
     }
 
     /// <summary>
-    /// The shop's catalog and two customers: Pandesal (₱5, Breads, RMS product 1) and Ensaymada (₱35, Pastries); Kainan sa
+    /// The business's catalog and two customers: Pandesal (₱5, Breads, RMS product 1) and Ensaymada (₱35, Pastries); Kainan sa
     /// Kanto C-0001 (a business with 1% withholding, paying ₱4.50 for Pandesal) and Nena Cruz C-0002 (an individual with a
     /// Senior Citizen's card, SC-12345).
     /// </summary>

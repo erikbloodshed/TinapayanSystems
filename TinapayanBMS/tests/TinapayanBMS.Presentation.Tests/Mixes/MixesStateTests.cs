@@ -221,7 +221,7 @@ public class MixesStateTests(DatabaseFixture fixture) : PersistenceTestBase(fixt
     public Task With_RMS_out_of_reach_the_mixes_still_show_from_the_copy() => UiThread.RunAsync(async () =>
     {
         await AddShopAsync();
-        _rms.Unavailable = new RmsUnavailableException("Couldn't reach TinapayanRMS at http://localhost:5290.");
+        _rms.Unavailable = new RmsUnavailableException("Could not reach TinapayanRMS at http://localhost:5290.");
         var view = await LoadedViewAsync();
 
         var form = await OpenAsync(view, PandesalDough);
@@ -310,7 +310,7 @@ public class MixesStateTests(DatabaseFixture fixture) : PersistenceTestBase(fixt
         await form.SaveCommand.ExecuteAsync();
 
         form.ErrorMessage.Should().Be(SavedVersionRules.SavedSinceText("Pandesal Dough"));
-        (Line(form, Sugar, _dry).Grams, form.HasUnsavedChanges).Should().Be((120m, true), "what's typed stays");
+        (Line(form, Sugar, _dry).Grams, form.HasUnsavedChanges).Should().Be((120m, true), "what is typed stays");
         (await SavedPartsAsync()).Should().NotContain(p => p.Ingredient == Sugar);
 
         (await view.CloseTabAsync(view.Tabs.Active!)).Should().BeTrue();
@@ -387,7 +387,7 @@ public class MixesStateTests(DatabaseFixture fixture) : PersistenceTestBase(fixt
         answer = UnsavedChangesAnswer.DontSave;
         (await view.CloseTabAsync(tab)).Should().BeTrue();
         view.Tabs.All.Should().BeEmpty();
-        (await SavedPartsAsync()).Should().BeEmpty("Don't Save saves nothing");
+        (await SavedPartsAsync()).Should().BeEmpty("Do not Save saves nothing");
     });
 
     /// <summary>Main, Dry and Wet, nothing divided yet. Pandesal and Brioche are doughs, Ube Filling a filling.</summary>
@@ -410,7 +410,7 @@ public class MixesStateTests(DatabaseFixture fixture) : PersistenceTestBase(fixt
     }
 
     /// <summary>
-    /// The shop, with Ube Pandesal and Ube Roll putting Ube Flavour on Pandesal Dough at their own grams, Ube Pandesal some
+    /// The business, with Ube Pandesal and Ube Roll putting Ube Flavour on Pandesal Dough at their own grams, Ube Pandesal some
     /// more Sugar too, which the dough has of its own.
     /// </summary>
     private async Task<MixesState> AddInShopViewAsync()

@@ -15,7 +15,7 @@ namespace TinapayanBMS.Infrastructure.Repositories;
 /// </summary>
 public sealed class SavedPlanRepository(IDbContextFactory<TinapayanBMSDbContext> dbContextFactory) : ISavedPlanRepository
 {
-    public const string GoneText = "That plan is no longer there. It may have been deleted on another PC.";
+    public const string GoneText = "That plan no longer exists. It may have been deleted on another computer.";
 
     private static readonly OrderStatus[] SchedulableStatuses = [OrderStatus.Accepted, OrderStatus.Released];
 
@@ -82,7 +82,7 @@ public sealed class SavedPlanRepository(IDbContextFactory<TinapayanBMSDbContext>
             }))
             {
                 throw new BusinessRuleException(
-                    $"{saved.ScheduleNumber} is approved, so what it makes can't change. Revise it first: it then needs approving again.");
+                    $"{saved.ScheduleNumber} is approved, so what it makes cannot change. Revise it first: it then needs approving again.");
             }
 
             dbContext.SavedPlanLines.RemoveRange(saved.Lines);
@@ -158,7 +158,7 @@ public sealed class SavedPlanRepository(IDbContextFactory<TinapayanBMSDbContext>
 
         if (saved.ApprovedAt is not null)
         {
-            throw new BusinessRuleException($"{saved.ScheduleNumber} is approved: revise it before it's deleted.");
+            throw new BusinessRuleException($"{saved.ScheduleNumber} is approved: revise it before it is deleted.");
         }
 
         if (await dbContext.BatchSheets.AnyAsync(s => s.SavedPlanId == id, cancellationToken))
@@ -280,12 +280,12 @@ public sealed class SavedPlanRepository(IDbContextFactory<TinapayanBMSDbContext>
             .ToListAsync(cancellationToken);
         if (orders.Count < orderIds.Count)
         {
-            throw new BusinessRuleException("One of the plan's orders is no longer in the register. Take the day's orders again.");
+            throw new BusinessRuleException("One of the plan's orders is no longer in the register. Load the day's orders again.");
         }
 
         if (orders.FirstOrDefault(o => !SchedulableStatuses.Contains(o.Status)) is { } unaccepted)
         {
-            throw new BusinessRuleException($"Order {unaccepted.OrderNumber} isn't accepted, so nothing is planned for it. Take the day's orders again.");
+            throw new BusinessRuleException($"Order {unaccepted.OrderNumber} is not accepted, so nothing is planned for it. Load the day's orders again.");
         }
 
         var elsewhere = await dbContext.SavedPlanOrders.AsNoTracking()
@@ -295,7 +295,7 @@ public sealed class SavedPlanRepository(IDbContextFactory<TinapayanBMSDbContext>
         if (elsewhere is not null)
         {
             var number = orders.Single(o => o.Id == elsewhere.ProductionOrderId).OrderNumber;
-            throw new BusinessRuleException($"Order {number} is on the plan {elsewhere.Name} already, so it isn't made twice.");
+            throw new BusinessRuleException($"Order {number} is on the plan {elsewhere.Name} already, so it is not made twice.");
         }
     }
 

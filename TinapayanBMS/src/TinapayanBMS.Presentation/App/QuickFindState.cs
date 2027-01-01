@@ -143,7 +143,7 @@ public sealed class QuickFindState : ScreenState
     private static string StatusOf(PackStatus status) => status switch
     {
         PackStatus.Used => "Used",
-        PackStatus.Discarded => "Thrown away",
+        PackStatus.Discarded => "Discarded",
         _ => "On hand",
     };
 

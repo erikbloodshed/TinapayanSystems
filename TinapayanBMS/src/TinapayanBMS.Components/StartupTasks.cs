@@ -53,7 +53,7 @@ public sealed class StartupTasks(
         catch (Exception ex)
         {
             var failure = Failure.Of(ex);
-            logger.Warning(ex, "The database isn't ready for this version of the app: {Reason}", failure.Text);
+            logger.Warning(ex, "The database is not ready for this version of the application: {Reason}", failure.Text);
             status.WarnOfDatabase(failure.Text);
             return false;
         }
@@ -94,7 +94,7 @@ public sealed class StartupTasks(
         }
         catch (Exception ex)
         {
-            logger.Debug(ex, "The database still isn't ready for this version of the app: no sync");
+            logger.Debug(ex, "The database still is not ready for this version of the application: no sync");
             return false;
         }
     }
@@ -132,7 +132,7 @@ public sealed class StartupTasks(
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            logger.Warning(ex, "Couldn't check the day's automatic backup");
+            logger.Warning(ex, "Could not check the day's automatic backup");
         }
 
         await ProveWeeklyAsync(cancellationToken);
@@ -148,7 +148,7 @@ public sealed class StartupTasks(
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            logger.Warning(ex, "Couldn't check whether the newest backup is due to be proved");
+            logger.Warning(ex, "Could not check whether the newest backup is due to be proved");
         }
 
         status.WarnOfBackupProof(backups.ProofWarning);

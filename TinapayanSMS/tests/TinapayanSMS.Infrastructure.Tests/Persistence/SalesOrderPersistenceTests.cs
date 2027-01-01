@@ -174,8 +174,8 @@ public class SalesOrderPersistenceTests(DatabaseFixture fixture) : PersistenceTe
 
         changed.Select(o => o.Id).Should().Equal(second);
         all.Select(o => o.Id).Should().Equal(first, second);
-        changed.Concat(all).Should().OnlyContain(o => o.Status != SalesOrderStatus.Draft, "a draft isn't TinapayanBMS's to see");
-        sales.Select(o => o.Id).Should().Equal([first, second], "a draft isn't a sale");
+        changed.Concat(all).Should().OnlyContain(o => o.Status != SalesOrderStatus.Draft, "a draft is not TinapayanBMS's to see");
+        sales.Select(o => o.Id).Should().Equal([first, second], "a draft is not a sale");
     }
 
     [Test]

@@ -66,7 +66,7 @@
                 <NumberField ID="check-reading" TValue="decimal" @bind-Value="State!.Reading" Format="N1" Tooltip="Scale in g, chiller in °C" />
                 <SfCheckBox Label="Within" @bind-Checked="State!.IsWithin" />
                 <TextField ID="check-action" @bind-Value="State!.ActionTaken" Placeholder="Action, if not within"
-                           Tooltip="@(State!.Kind == DailyCheckKind.Scale ? "Don't use; tell QA" : "Label HOLD; tell QA")" />
+                           Tooltip="@(State!.Kind == DailyCheckKind.Scale ? "Do not use; notify QA" : "Label HOLD; notify QA")" />
                 <div class="plan-person">
                     <PickField ID="check-by" TItem="string" Items="State!.People" TextOf="p => p" @bind-Value="State!.CheckedBy" Placeholder="Checked by" />
                 </div>

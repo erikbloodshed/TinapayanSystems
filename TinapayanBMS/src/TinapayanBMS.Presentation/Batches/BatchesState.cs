@@ -9,7 +9,7 @@ using ILogger = Serilog.ILogger;
 namespace TinapayanBMS.Presentation.Batches;
 
 /// <summary>
-/// The Batches screen's Worked Out tab: every batch the production-stage products make (BatchRules.Of), a mix with what a
+/// The Batches screen's Calculated tab: every batch the production-stage products make (BatchRules.Of), a mix with what a
 /// product puts on top of it, shared by the products that put in the same; and the batch picked laid out in its kits for
 /// as many batches as typed (never saved), to print as a kit sheet. TinapayanRMS's Batches screen (2026-12-05), brought here
 /// when RMS dropped it (2026-12-07). Its kits are the component groups, so a line's kit is changed on the Mixes screen, not

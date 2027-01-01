@@ -12,7 +12,7 @@ using TinapayanBMS.Tests.Common.Fixtures;
 namespace TinapayanBMS.Presentation.Tests.Batches;
 
 /// <summary>
-/// The Batches screen's Worked Out tab against a real database, RMS stood in for: the batches the production products
+/// The Batches screen's Calculated tab against a real database, RMS stood in for: the batches the production products
 /// make, one laid out in its kits as the Mixes screen divides the mix, add-ins included, for the batches typed, and its
 /// kit sheet asked for.
 /// </summary>

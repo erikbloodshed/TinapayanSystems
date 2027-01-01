@@ -133,7 +133,7 @@ public class SalesOrderApiTests(DatabaseFixture fixture) : PersistenceTestBase(f
         var response = await host.GetTestClient().GetAsync("/api/v1/sales-orders?limit=0", Cancellation);
 
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
-        (await ErrorOf(response)).Should().Be("Ask for 1 to 500 orders at a time.");
+        (await ErrorOf(response)).Should().Be("Request 1 to 500 orders at a time.");
     }
 
     [Test]

@@ -45,7 +45,7 @@ public class StaffSettingsStateTests(DatabaseFixture fixture) : PersistenceTestB
 
         ana.SetRole(StaffRoles.ProductionPlanner, false);
         await state.SaveAsync(ana);
-        state.ErrorMessage.Should().Be("Tick at least one of Ana Reyes's roles.");
+        state.ErrorMessage.Should().Be("Select at least one of Ana Reyes's roles.");
 
         await state.DeleteAsync(ana);
         state.Staff.Should().BeEmpty();

@@ -16,7 +16,7 @@ namespace TinapayanBMS.Infrastructure.Repositories;
 /// </summary>
 public sealed class MixLinePartRepository(IDbContextFactory<TinapayanBMSDbContext> dbContextFactory) : IMixLinePartRepository
 {
-    private const string GroupGoneText = "That group is no longer there. It may have been deleted on another PC.";
+    private const string GroupGoneText = "That group no longer exists. It may have been deleted on another computer.";
 
     public async Task<IReadOnlyList<MixLinePart>> GetAllAsync(CancellationToken cancellationToken)
     {

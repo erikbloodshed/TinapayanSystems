@@ -67,7 +67,7 @@ public sealed class PackRow(Pack pack, int batches, PackUrgency urgency)
     public string StatusText => Pack.Status switch
     {
         PackStatus.Used => $"Used {Closed}",
-        PackStatus.Discarded => $"Thrown away {Closed}: {Pack.DiscardReason}",
+        PackStatus.Discarded => $"Discarded {Closed}: {Pack.DiscardReason}",
         _ => "On hand",
     };
 

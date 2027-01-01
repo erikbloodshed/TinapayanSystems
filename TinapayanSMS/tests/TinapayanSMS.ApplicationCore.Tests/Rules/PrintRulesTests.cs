@@ -83,7 +83,7 @@ public class PrintRulesTests
         var name = () => PrintRules.EnsureValid(new PrintSettings { ShopName = new string('a', 101) });
         var note = () => PrintRules.EnsureValid(new PrintSettings { FooterNote = new string('a', 151) });
 
-        name.Should().Throw<BusinessRuleException>().WithMessage("The shop's name can be at most 100 characters.");
+        name.Should().Throw<BusinessRuleException>().WithMessage("The business's name can be at most 100 characters.");
         note.Should().Throw<BusinessRuleException>().WithMessage("The note at the foot of each page can be at most 150 characters.");
     }
 
@@ -93,7 +93,7 @@ public class PrintRulesTests
         var mismatched = () => PrintRules.EnsureValid(new PrintSettings { Logo = [0xFF, 0xD8, 0xFF], LogoContentType = "image/png" });
         var typeAlone = () => PrintRules.EnsureValid(new PrintSettings { LogoContentType = "image/png" });
 
-        mismatched.Should().Throw<BusinessRuleException>().WithMessage("The logo's picture and its type don't match.");
+        mismatched.Should().Throw<BusinessRuleException>().WithMessage("The logo's picture and its type do not match.");
         typeAlone.Should().Throw<BusinessRuleException>().WithMessage("A logo's type was given with no picture.");
         PrintRules.EnsureValid(new PrintSettings { Logo = [0xFF, 0xD8, 0xFF], LogoContentType = "image/jpeg" });
     }

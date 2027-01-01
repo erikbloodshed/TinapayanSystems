@@ -64,8 +64,8 @@ public class ProductCategoryPersistenceTests(DatabaseFixture fixture) : Persiste
         var added = () => categories.SaveAsync(new LookupTableChanges<ProductCategory>([new ProductCategory { Name = "breads" }], [], []), Cancellation);
         var picked = () => categories.AddAsync(new ProductCategory { Name = "PASTRIES" }, Cancellation);
 
-        await added.Should().ThrowAsync<BusinessRuleException>().WithMessage("There's already a category named 'breads'. Each category needs a name of its own.");
-        await picked.Should().ThrowAsync<BusinessRuleException>().WithMessage("There's already a category named 'PASTRIES'. Each category needs a name of its own.");
+        await added.Should().ThrowAsync<BusinessRuleException>().WithMessage("There is already a category named 'breads'. Each category needs a name of its own.");
+        await picked.Should().ThrowAsync<BusinessRuleException>().WithMessage("There is already a category named 'PASTRIES'. Each category needs a name of its own.");
     }
 
     [Test]

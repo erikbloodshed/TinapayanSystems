@@ -13,7 +13,7 @@ namespace TinapayanSMS.Infrastructure.Repositories;
 /// </summary>
 public sealed class ProductRepository(IDbContextFactory<TinapayanSMSDbContext> dbContextFactory) : IProductRepository
 {
-    private const string GoneText = "That product is no longer there. It may have been deleted on another PC.";
+    private const string GoneText = "That product no longer exists. It may have been deleted on another computer.";
 
     public async Task<IReadOnlyList<Product>> GetAllAsync(CancellationToken cancellationToken)
     {
@@ -85,7 +85,7 @@ public sealed class ProductRepository(IDbContextFactory<TinapayanSMSDbContext> d
             throw new BusinessRuleException(
                 index.Contains("code", StringComparison.Ordinal)
                     ? $"Another product has the code {product.Code}. Give this one a code of its own."
-                    : $"There's a product named {product.Name} already. Give this one a name of its own.",
+                    : $"There is a product named {product.Name} already. Give this one a name of its own.",
                 ex);
         }
 
@@ -106,7 +106,7 @@ public sealed class ProductRepository(IDbContextFactory<TinapayanSMSDbContext> d
         if (orders > 0)
         {
             throw new BusinessRuleException(
-                $"{product.Name} is on {(orders == 1 ? "an order" : $"{orders} orders")}, so it stays. Untick Active instead, and it's no longer offered for new orders.");
+                $"{product.Name} is on {(orders == 1 ? "an order" : $"{orders} orders")}, so it stays. Clear Active instead, and it is no longer offered for new orders.");
         }
 
         dbContext.Products.Remove(product);

@@ -60,7 +60,7 @@ public class StandingOrderRulesTests
 
         tooLong.Should().Throw<BusinessRuleException>().WithMessage("Generate orders for at most 92 days at a time.");
         longest.Should().NotThrow();
-        backwards.Should().Throw<BusinessRuleException>().WithMessage("The range's last day can't be before its first.");
+        backwards.Should().Throw<BusinessRuleException>().WithMessage("The range's last day cannot be before its first.");
     }
 
     [Test]
@@ -75,7 +75,7 @@ public class StandingOrderRulesTests
 
         ((Action)(() => StandingOrderRules.EnsureValid(noStore))).Should().Throw<BusinessRuleException>().WithMessage("Select the store the standing order is for.");
         ((Action)(() => StandingOrderRules.EnsureValid(noDays))).Should().Throw<BusinessRuleException>().WithMessage("Select at least one day of the week.");
-        ((Action)(() => StandingOrderRules.EnsureValid(backwards))).Should().Throw<BusinessRuleException>().WithMessage("Its last day can't be before its first.");
+        ((Action)(() => StandingOrderRules.EnsureValid(backwards))).Should().Throw<BusinessRuleException>().WithMessage("Its last day cannot be before its first.");
         ((Action)(() => StandingOrderRules.EnsureValid(noQuantity))).Should().Throw<BusinessRuleException>().WithMessage("Each line's quantity must be more than 0.");
     }
 

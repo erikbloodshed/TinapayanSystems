@@ -5,7 +5,7 @@ namespace TinapayanSMS.Presentation.Settings;
 
 /// <summary>
 /// Settings' Keyboard page: whether the Vim keys are on. Kept for the Windows user on this computer, with the
-/// lists' open folders (IViewStateStore), not in the database: it's how one person likes to work, not the bakeshop's data.
+/// lists' open folders (IViewStateStore), not in the database: it's how one person likes to work, not the business's data.
 /// </summary>
 public sealed class KeyboardState : ObservableState
 {

@@ -28,7 +28,7 @@ public class RequisitionPersistenceTests(DatabaseFixture fixture) : PersistenceT
         var planId = await AddScheduleToIssueAsync(approved: false);
         var repository = new RequisitionRepository(CreateDbContextFactory());
         var unapproved = () => repository.IssueAsync(planId, null, "Ana Reyes", Now, Cancellation);
-        (await unapproved.Should().ThrowAsync<BusinessRuleException>()).WithMessage("PS-2026-0001 isn't approved*");
+        (await unapproved.Should().ThrowAsync<BusinessRuleException>()).WithMessage("PS-2026-0001 is not approved*");
         await using (var dbContext = CreateDbContext())
         {
             await dbContext.SavedPlans.ExecuteUpdateAsync(set => set.SetProperty(p => p.ApprovedBy, "Ben Cruz").SetProperty(p => p.ApprovedAt, Now), Cancellation);
@@ -129,7 +129,7 @@ public class RequisitionPersistenceTests(DatabaseFixture fixture) : PersistenceT
         var stock = new StockRepository(CreateDbContextFactory());
 
         var forgotten = () => stock.PostUsageAsync(sheetId, "Dana Go", Now, Cancellation);
-        (await forgotten.Should().ThrowAsync<BusinessRuleException>()).WithMessage("BS-2026-0001's Flour has no lot and expiry*", "P-1 expires, and its kit's line doesn't say when");
+        (await forgotten.Should().ThrowAsync<BusinessRuleException>()).WithMessage("BS-2026-0001's Flour has no lot and expiry*", "P-1 expires, and its kit's line does not say when");
         await using (var dbContext = CreateDbContext())
         {
             await dbContext.PackLines.Where(l => l.Lot == "P-1").ExecuteUpdateAsync(set => set.SetProperty(l => l.Expiry, new DateOnly(2027, 1, 1)), Cancellation);

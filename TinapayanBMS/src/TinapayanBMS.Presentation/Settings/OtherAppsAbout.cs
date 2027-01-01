@@ -5,7 +5,7 @@ using TinapayanBMS.ApplicationCore.Sms;
 
 namespace TinapayanBMS.Presentation.Settings;
 
-/// <summary>About's card on the shop's other apps this one asks: where this PC reaches each. Their keys aren't told.</summary>
+/// <summary>About's card on the business's other apps this one asks: where this PC reaches each. Their keys aren't told.</summary>
 public sealed class OtherAppsAbout(IViewStateStore viewState) : IAboutPart
 {
     private const string NotConnected = "Not connected";

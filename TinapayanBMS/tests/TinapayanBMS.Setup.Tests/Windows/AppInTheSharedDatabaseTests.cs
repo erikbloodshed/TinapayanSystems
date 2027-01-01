@@ -9,7 +9,7 @@ using TinapayanBMS.Infrastructure.Services;
 
 namespace TinapayanBMS.Setup.Tests.Windows;
 
-/// <summary>TinapayanBMS itself in the database the shop's apps share (AppInTheSharedDatabase), as its setup says it is.</summary>
+/// <summary>TinapayanBMS itself in the database the business's apps share (AppInTheSharedDatabase), as its setup says it is.</summary>
 [InheritsTests]
 [NotInParallel("SetupDatabase")]
 [ClassDataSource<ScratchPostgres>(Shared = SharedType.PerClass)]

@@ -102,7 +102,7 @@ public sealed class DatabaseBackupsStateTests(DatabaseFixture fixture) : IAsyncD
 
         state.ErrorMessage.Should().BeNull();
         shown.Should().Be(_folder);
-        existed.Should().BeTrue("File Explorer opens somewhere else on a folder that isn't there");
+        existed.Should().BeTrue("File Explorer opens somewhere else on a folder that is not there");
     });
 
     [Test]
@@ -150,7 +150,7 @@ public sealed class DatabaseBackupsStateTests(DatabaseFixture fixture) : IAsyncD
         asked.Should().StartWith("Restore the backup taken ").And.Contain("A safety backup is taken first.");
         (await PlanNamesAsync()).Should().Equal("Breads", "Cakes");
         _restarts.Should().BeEmpty();
-        _backups.List().Should().ContainSingle("no safety backup is taken for a restore that doesn't happen");
+        _backups.List().Should().ContainSingle("no safety backup is taken for a restore that does not happen");
     });
 
     [Test]

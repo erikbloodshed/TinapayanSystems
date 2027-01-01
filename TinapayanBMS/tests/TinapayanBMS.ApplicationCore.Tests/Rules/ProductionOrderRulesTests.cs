@@ -60,13 +60,13 @@ public class ProductionOrderRulesTests
         decidedBy.QaDecision = QaDecision.Accept;
 
         ((Action)(() => ProductionOrderRules.EnsureValid(notAccepted))).Should().Throw<BusinessRuleException>()
-            .WithMessage("Say why the order isn't accepted: it stays in the register with its reason.");
+            .WithMessage("Specify why the order is not accepted: it stays in the register with its reason.");
         ((Action)(() => ProductionOrderRules.EnsureValid(awaiting))).Should().Throw<BusinessRuleException>()
-            .WithMessage("Say what alternative was offered.");
+            .WithMessage("Specify what alternative was offered.");
         ((Action)(() => ProductionOrderRules.EnsureValid(conditions))).Should().Throw<BusinessRuleException>()
             .WithMessage("Write QA's conditions*");
         ((Action)(() => ProductionOrderRules.EnsureValid(decidedBy))).Should().Throw<BusinessRuleException>()
-            .WithMessage("Say who in QA decided.");
+            .WithMessage("Specify who in QA decided.");
     }
 
     [Test]

@@ -24,7 +24,7 @@ public class StockAdjustmentRulesTests
         StockAdjustmentRules.StepOf(new StockAdjustment { InvestigatedAt = At, Approved = false }).Should().Be(AdjustmentStep.Declined);
         StockAdjustmentRules.DifferenceOf(sar).Should().Be(-1000m);
         FluentActions.Invoking(() => StockAdjustmentRules.EnsureAt(sar, AdjustmentStep.ToPost))
-            .Should().Throw<BusinessRuleException>().WithMessage("SAR-2026-0001 is posted, so that can't be done to it now.");
+            .Should().Throw<BusinessRuleException>().WithMessage("SAR-2026-0001 is posted, so that cannot be done to it now.");
     }
 
     [Test]
@@ -34,7 +34,7 @@ public class StockAdjustmentRulesTests
         FluentActions.Invoking(() => StockAdjustmentRules.EnsureCanRaise(1000m, 1000m)).Should().Throw<BusinessRuleException>().WithMessage("The count is what the card has*");
         FluentActions.Invoking(() => StockAdjustmentRules.EnsureCanRaise(1000m, -1m)).Should().Throw<BusinessRuleException>();
         StockAdjustmentRules.TidyCause(" A loss not recorded ").Should().Be("A loss not recorded");
-        FluentActions.Invoking(() => StockAdjustmentRules.TidyCause(" ")).Should().Throw<BusinessRuleException>().WithMessage("Write down the cause found*");
+        FluentActions.Invoking(() => StockAdjustmentRules.TidyCause(" ")).Should().Throw<BusinessRuleException>().WithMessage("Record the cause found*");
     }
 
     [Test]

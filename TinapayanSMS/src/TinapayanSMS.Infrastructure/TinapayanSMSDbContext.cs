@@ -78,7 +78,7 @@ public sealed class TinapayanSMSDbContext : DbContext
     }
 
     /// <summary>
-    /// Decimals to 4 places unless a column says otherwise; every string case-insensitive; every time the shop's local
+    /// Decimals to 4 places unless a column says otherwise; every string case-insensitive; every time the business's local
     /// time, as TinapayanRMS keeps its times, so an order's times read as the clock on the wall said.
     /// </summary>
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)

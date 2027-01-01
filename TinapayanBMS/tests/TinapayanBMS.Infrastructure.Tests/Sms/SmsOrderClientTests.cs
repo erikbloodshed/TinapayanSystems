@@ -46,11 +46,11 @@ public class SmsOrderClientTests
     [Test]
     public async Task A_refusal_comes_in_SMS_own_words()
     {
-        var client = Client(new SmsSettings("http://sms-pc:5291", null), _ => Json(HttpStatusCode.BadRequest, """{"error":"Ask for 1 to 500 orders at a time."}"""));
+        var client = Client(new SmsSettings("http://sms-pc:5291", null), _ => Json(HttpStatusCode.BadRequest, """{"error":"Request 1 to 500 orders at a time."}"""));
 
         var refused = () => client.GetChangedSinceAsync(null, 0, Cancellation);
 
-        await refused.Should().ThrowAsync<BusinessRuleException>().WithMessage("Ask for 1 to 500 orders at a time.");
+        await refused.Should().ThrowAsync<BusinessRuleException>().WithMessage("Request 1 to 500 orders at a time.");
     }
 
     [Test]
@@ -60,7 +60,7 @@ public class SmsOrderClientTests
 
         var refused = () => client.GetStatusAsync(Cancellation);
 
-        await refused.Should().ThrowAsync<SmsUnavailableException>().WithMessage("TinapayanSMS didn't accept this PC*");
+        await refused.Should().ThrowAsync<SmsUnavailableException>().WithMessage("TinapayanSMS did not accept this computer*");
     }
 
     [Test]
@@ -70,7 +70,7 @@ public class SmsOrderClientTests
 
         var refused = () => client.GetStatusAsync(Cancellation);
 
-        await refused.Should().ThrowAsync<SmsUnavailableException>().WithMessage("What answered at http://sms-pc:5291 isn't TinapayanSMS's Sales Order API.*");
+        await refused.Should().ThrowAsync<SmsUnavailableException>().WithMessage("What answered at http://sms-pc:5291 is not TinapayanSMS's Sales Order API.*");
     }
 
     [Test]
@@ -99,7 +99,7 @@ public class SmsOrderClientTests
                      "notes":null,"totalAmount":450.00,"confirmedAt":"2026-12-07T09:00:00","completedAt":null,"cancelledAt":"2026-12-07T10:00:00",
                      "cancelReason":"Called off","changedAt":"2026-12-07T10:00:00","lines":[]}
                     """)
-                : Json(HttpStatusCode.NotFound, """{"error":"There's no sales order SO-2026-0099 confirmed in TinapayanSMS."}""");
+                : Json(HttpStatusCode.NotFound, """{"error":"There is no sales order SO-2026-0099 confirmed in TinapayanSMS."}""");
         });
 
         var order = await client.GetOrderAsync("SO-2026-0004", Cancellation);
@@ -118,7 +118,7 @@ public class SmsOrderClientTests
 
         var refused = () => client.GetStatusAsync(Cancellation);
 
-        await refused.Should().ThrowAsync<SmsUnavailableException>().WithMessage("Couldn't reach TinapayanSMS at http://127.0.0.1:1.*");
+        await refused.Should().ThrowAsync<SmsUnavailableException>().WithMessage("Could not reach TinapayanSMS at http://127.0.0.1:1.*");
     }
 
     private static SmsOrderClient Client(SmsSettings settings, Func<HttpRequestMessage, HttpResponseMessage> answer) =>

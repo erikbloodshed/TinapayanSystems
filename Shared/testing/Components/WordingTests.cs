@@ -9,9 +9,6 @@ namespace Tinapayan.Shared.Testing.Components;
 /// </summary>
 public partial class WordingTests
 {
-    /// <summary>The folders whose wording isn't done yet. One is taken out as it's done, and the list only shrinks.</summary>
-    private static readonly string[] NotYet = ["TinapayanSMS", "TinapayanBMS"];
-
     /// <summary>What keeps the old words, as the decision says: the comment setup's lines in PostgreSQL's access file are found by.</summary>
     private static readonly string[] Kept = ["# The shop's other PCs, by its setup"];
 
@@ -23,11 +20,6 @@ public partial class WordingTests
     public void What_the_user_reads_is_worded_formally()
     {
         var folder = ProjectsFolder();
-        if (NotYet.Contains(folder.Name, StringComparer.Ordinal))
-        {
-            return;
-        }
-
         var found = Sources(folder).SelectMany(file => Informal(OnScreen(File.ReadAllText(file), Path.GetExtension(file))).Select(words => $"{Path.GetRelativePath(folder.FullName, file)}: {words}")).ToList();
         var manual = Path.Combine(folder.FullName, "docs", "user-manual.md");
         if (File.Exists(manual))

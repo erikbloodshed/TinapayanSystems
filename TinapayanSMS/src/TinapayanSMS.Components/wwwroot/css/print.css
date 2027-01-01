@@ -87,7 +87,7 @@
     margin-bottom: 10px;
 }
 
-/* The shop's heading at the top of each part (Settings → Printing): its logo, then its name over its address line, over
+/* The business's heading at the top of each part (Settings → Printing): its logo, then its name over its address line, over
    a rule. */
 .print-shop {
     display: flex;

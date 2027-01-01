@@ -46,7 +46,7 @@ public static class SalesOrderEndpoints
             var take = limit ?? DefaultLimit;
             if (take is < 1 or > MaxLimit)
             {
-                throw new BusinessRuleException($"Ask for 1 to {MaxLimit} orders at a time.");
+                throw new BusinessRuleException($"Request 1 to {MaxLimit} orders at a time.");
             }
 
             var page = await orders.GetChangedSinceAsync(since, take + 1, cancellationToken);
@@ -57,7 +57,7 @@ public static class SalesOrderEndpoints
         api.MapGet("/sales-orders/{number}", async (string number, ISalesOrderRepository orders, CancellationToken cancellationToken) =>
             await orders.GetByNumberAsync(number, cancellationToken) is { Status: not Domain.Enums.SalesOrderStatus.Draft } order
                 ? Results.Ok(InfoOf(order))
-                : Results.NotFound(new ApiError($"There's no sales order {number} confirmed in TinapayanSMS.")));
+                : Results.NotFound(new ApiError($"There is no sales order {number} confirmed in TinapayanSMS.")));
 
         api.MapGet("/products", async (IProductRepository products, CancellationToken cancellationToken) =>
             (await products.GetAllAsync(cancellationToken))

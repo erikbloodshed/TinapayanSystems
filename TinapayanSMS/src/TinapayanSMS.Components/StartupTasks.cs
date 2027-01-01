@@ -12,7 +12,7 @@ namespace TinapayanSMS.Components;
 /// (DatabaseReadiness, which the sign-in panel waits for too: a restore cut short put back, and the updates this version
 /// needs applied after a backup). Then the day's automatic backup, checked as the app starts and every hour
 /// while it runs, so an app left open for days still takes one a day, and once a week the newest backup proved by
-/// restoring it into a scratch database (AutomaticBackups.ProveIfDueAsync). The shop's date style is read once the
+/// restoring it into a scratch database (AutomaticBackups.ProveIfDueAsync). The business's date style is read once the
 /// database is ready (DateText). None of it holds the window up. A database that
 /// can't be made ready shows in the sign-in panel and the banner; a backup that
 /// fails is logged, and once the newest backup is getting old the window's banner says so, until one is taken. As
@@ -35,7 +35,7 @@ public sealed class StartupTasks(
         await BackUpHourlyAsync(stoppingToken);
     }
 
-    // The shop's date style (Settings → Sales and Dates), for every date the screens draw: read as soon as the database can be, while
+    // The business's date style (Settings → Sales and Dates), for every date the screens draw: read as soon as the database can be, while
     // the sign-in panel still shows. One that can't be read leaves 12/08/2026, and Sales Orders reads it again as it opens.
     private async Task UseShopsDateStyleAsync(CancellationToken cancellationToken)
     {
@@ -45,7 +45,7 @@ public sealed class StartupTasks(
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            logger.Warning(ex, "Couldn't read the shop's date style: {Reason}", Failure.Of(ex).Text);
+            logger.Warning(ex, "Could not read the business's date style: {Reason}", Failure.Of(ex).Text);
         }
     }
 
@@ -60,7 +60,7 @@ public sealed class StartupTasks(
         catch (Exception ex)
         {
             var failure = Failure.Of(ex);
-            logger.Warning(ex, "The database isn't ready for this version of the app: {Reason}", failure.Text);
+            logger.Warning(ex, "The database is not ready for this version of the application: {Reason}", failure.Text);
             status.WarnOfDatabase(failure.Text);
         }
     }
@@ -98,7 +98,7 @@ public sealed class StartupTasks(
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            logger.Warning(ex, "Couldn't check the day's automatic backup");
+            logger.Warning(ex, "Could not check the day's automatic backup");
         }
 
         await ProveWeeklyAsync(cancellationToken);
@@ -114,7 +114,7 @@ public sealed class StartupTasks(
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            logger.Warning(ex, "Couldn't check whether the newest backup is due to be proved");
+            logger.Warning(ex, "Could not check whether the newest backup is due to be proved");
         }
 
         status.WarnOfBackupProof(backups.ProofWarning);

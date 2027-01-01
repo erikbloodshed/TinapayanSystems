@@ -5,7 +5,7 @@ namespace TinapayanSMS.ApplicationCore.Interfaces;
 /// <summary>
 /// What one of Settings' tables does to its list (product categories): reads it, checks a Save's changes, and writes every
 /// row added, changed or removed at once, as one transaction. A refusal is a <see cref="BusinessRuleException"/>, in
-/// words for the shop's staff. As TinapayanRMS's, without its tables kept in an order of their own.
+/// words for the business's staff. As TinapayanRMS's, without its tables kept in an order of their own.
 /// </summary>
 /// <typeparam name="TItem">The kind of item the list holds.</typeparam>
 public interface ILookupTableEditor<TItem>

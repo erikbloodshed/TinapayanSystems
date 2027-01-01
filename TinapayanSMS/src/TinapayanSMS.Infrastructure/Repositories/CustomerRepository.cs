@@ -13,7 +13,7 @@ namespace TinapayanSMS.Infrastructure.Repositories;
 /// </summary>
 public sealed class CustomerRepository(IDbContextFactory<TinapayanSMSDbContext> dbContextFactory) : ICustomerRepository
 {
-    private const string GoneText = "That customer is no longer there. It may have been deleted on another PC.";
+    private const string GoneText = "That customer no longer exists. It may have been deleted on another computer.";
 
     public async Task<IReadOnlyList<Customer>> GetAllAsync(CancellationToken cancellationToken)
     {
@@ -81,7 +81,7 @@ public sealed class CustomerRepository(IDbContextFactory<TinapayanSMSDbContext> 
         if (orders > 0)
         {
             throw new BusinessRuleException(
-                $"{customer.Name} has {(orders == 1 ? "an order" : $"{orders} orders")}, so they stay. Untick Active instead, and they're no longer offered for new orders.");
+                $"{customer.Name} has {(orders == 1 ? "an order" : $"{orders} orders")}, so they stay. Clear Active instead, and they are no longer offered for new orders.");
         }
 
         dbContext.Customers.Remove(customer);
@@ -139,7 +139,7 @@ public sealed class CustomerRepository(IDbContextFactory<TinapayanSMSDbContext> 
             throw new BusinessRuleException(
                 index.Contains("code", StringComparison.Ordinal)
                     ? $"Another customer has the code {customer.Code}. Give this one a code of its own."
-                    : $"There's a customer named {customer.Name} already. Give this one a name of its own.",
+                    : $"There is a customer named {customer.Name} already. Give this one a name of its own.",
                 ex);
         }
     }

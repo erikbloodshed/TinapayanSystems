@@ -5,7 +5,7 @@ using TinapayanBMS.Domain.Entities;
 namespace TinapayanBMS.Presentation.Printing;
 
 /// <summary>
-/// How every printout is laid out (Settings → Printing): the paper, which way up and the margins, the shop's heading and
+/// How every printout is laid out (Settings → Printing): the paper, which way up and the margins, the business's heading and
 /// the note at each page's foot, and the type's size. Read again as the Print dialog opens
 /// (the weighing sheet, the labels, the plan), so a change saved on another computer is used too, and
 /// set at once by Settings' own Save. A4, portrait and normal margins until read.
@@ -38,7 +38,7 @@ public sealed class PrintPage(IPrintSettingsRepository settings)
     /// <summary>The logo as a picture's address the page can show (a data: URL), worked out once a read; null with none.</summary>
     public string? LogoSource { get; private set; }
 
-    /// <summary>Whether a printout's parts start with the shop's heading: a name, an address line or a logo.</summary>
+    /// <summary>Whether a printout's parts start with the business's heading: a name, an address line or a logo.</summary>
     public bool HasHeading => Settings.ShopName is not null || Settings.ShopAddress is not null || Settings.Logo is not null;
 
     public async Task RefreshAsync(CancellationToken cancellationToken) =>

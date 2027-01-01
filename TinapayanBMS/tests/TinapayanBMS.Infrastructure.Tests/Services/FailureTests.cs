@@ -53,8 +53,8 @@ public class FailureTests(DatabaseFixture fixture) : PersistenceTestBase(fixture
     [Test]
     public void TinapayanRMS_out_of_reach_is_shown_in_its_own_words_and_logged_as_a_failure()
     {
-        Failure.Of(new RmsUnavailableException("TinapayanRMS isn't answering at http://office-pc:5290. Check that its Recipe API is running."))
-            .Should().Be(new Failure("TinapayanRMS isn't answering at http://office-pc:5290. Check that its Recipe API is running.", IsRejection: false));
+        Failure.Of(new RmsUnavailableException("TinapayanRMS is not answering at http://office-pc:5290. Check that its Recipe API is running."))
+            .Should().Be(new Failure("TinapayanRMS is not answering at http://office-pc:5290. Check that its Recipe API is running.", IsRejection: false));
     }
 
     [Test]
@@ -268,7 +268,7 @@ public class FailureTests(DatabaseFixture fixture) : PersistenceTestBase(fixture
         var failure = Failure.Of(new InvalidOperationException("Sequence contains no elements" + Environment.NewLine + "   at Somewhere()"));
 
         failure.Text.Should().Be("An error occurred. The details are in the log: Sequence contains no elements");
-        failure.IsRejection.Should().BeFalse("it's logged as an error, with its stack");
+        failure.IsRejection.Should().BeFalse("it is logged as an error, with its stack");
     }
 
     /// <summary>Part of a mix's flour weighed into a group, saved straight to the database.</summary>
@@ -293,6 +293,6 @@ public class FailureTests(DatabaseFixture fixture) : PersistenceTestBase(fixture
             return Failure.Of(ex);
         }
 
-        throw new InvalidOperationException("It didn't fail.");
+        throw new InvalidOperationException("It did not fail.");
     }
 }

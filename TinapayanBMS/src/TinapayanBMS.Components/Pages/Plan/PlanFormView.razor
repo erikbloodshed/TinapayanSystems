@@ -79,7 +79,7 @@
                         <th class="col-number">Units</th>
                         <th class="col-number">Pieces</th>
                         <th class="col-number">Made</th>
-                        <th class="col-number">Left Over</th>
+                        <th class="col-number">Excess</th>
                         @if (State!.IsSchedule)
                         {
                             <th>Shift</th>
@@ -121,7 +121,7 @@
                         <SfDatePicker ID="plan-orders-day" TValue="DateTime" Value="State!.OrdersDay.ToDateTime(TimeOnly.MinValue)"
                                       ValueChanged="(DateTime day) => State!.OrdersDay = DateOnly.FromDateTime(day)" Format="ddd d MMM yyyy" Enabled="!State!.IsApproved" />
                     </div>
-                    <CommandButton Command="State!.TakeOrdersCommand" Label="Take the Orders"
+                    <CommandButton Command="State!.TakeOrdersCommand" Label="Load Orders"
                                    Tooltip="In whole batches, for that day" />
                 </div>
                 @if (State!.IsSchedule)
@@ -176,7 +176,7 @@
                             <span class="sheet-mix-figures">@mix.BatchesText@(mix.BatchesText.Length > 0 ? " · " : "")@Grams(mix.Grams) g@(mix.Spare.Length > 0 ? " · spare " + mix.Spare : "")</span>
                         </summary>
                         <table class="line-grid sheet-ingredients">
-                            <thead><tr><th>Ingredient</th><th class="col-number">A Batch (g)</th><th class="col-number">In All (g)</th></tr></thead>
+                            <thead><tr><th>Ingredient</th><th class="col-number">Per Batch (g)</th><th class="col-number">Total (g)</th></tr></thead>
                             <tbody>
                                 @foreach (var ingredient in mix.Ingredients)
                                 {
@@ -191,7 +191,7 @@
                 <p class="caption">@State!.RequisitionText</p>
                 <table class="line-grid">
                     <thead>
-                        <tr><th>Raw Material</th><th>Type</th><th class="col-number">Needed</th><th>Unit</th><th class="col-number">Buy</th><th>Buy In</th><th class="col-number">Cost</th><th class="col-number">Buy Cost</th></tr>
+                        <tr><th>Raw Material</th><th>Type</th><th class="col-number">Needed</th><th>Unit</th><th class="col-number">Purchase</th><th>Purchase Unit</th><th class="col-number">Cost</th><th class="col-number">Purchase Cost</th></tr>
                     </thead>
                     <tbody>
                         @foreach (var row in State!.Requisition)
@@ -208,7 +208,7 @@
                 </div>
                 <table class="line-grid">
                     <thead>
-                        <tr><th>Category</th><th class="col-number">Plans</th><th class="col-number">Planned</th><th class="col-number">Made</th><th class="col-number">Short %</th><th class="col-number">Left Over</th><th class="col-number">Left Over %</th><th class="col-number">Wastage %</th><th>Note</th></tr>
+                        <tr><th>Category</th><th class="col-number">Plans</th><th class="col-number">Planned</th><th class="col-number">Made</th><th class="col-number">Shortage %</th><th class="col-number">Excess</th><th class="col-number">Excess %</th><th class="col-number">Wastage %</th><th>Note</th></tr>
                     </thead>
                     <tbody>
                         @foreach (var row in State!.View.Results)

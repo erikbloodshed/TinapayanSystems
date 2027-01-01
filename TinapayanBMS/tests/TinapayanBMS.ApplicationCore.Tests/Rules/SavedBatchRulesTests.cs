@@ -8,7 +8,7 @@ namespace TinapayanBMS.ApplicationCore.Tests.Rules;
 
 /// <summary>
 /// A batch saved by name: the mixes it can be made of, with their products, and one laid out for some batches in the mix's
-/// kits and each product's share. On BatchRulesTests' shop.
+/// kits and each product's share. On BatchRulesTests' business.
 /// </summary>
 public class SavedBatchRulesTests
 {
@@ -63,7 +63,7 @@ public class SavedBatchRulesTests
         SavedBatchRules.StaleNote(["Egg Tart"], "Sweet Dough").Should().Be("Egg Tart no longer uses Sweet Dough.");
         SavedBatchRules.StaleNote([], "Sweet Dough").Should().BeNull();
         var save = () => SavedBatchRules.EnsureNoneStale(layout.Stale, "Sweet Dough");
-        save.Should().Throw<BusinessRuleException>().WithMessage("Egg Tart and Old Roll no longer use Sweet Dough. Untick it, then save.");
+        save.Should().Throw<BusinessRuleException>().WithMessage("Egg Tart and Old Roll no longer use Sweet Dough. Clear it, then save.");
     }
 
     [Test]

@@ -30,7 +30,7 @@ public sealed class StaffRepository(IDbContextFactory<TinapayanBMSDbContext> dbC
         else
         {
             saving = await dbContext.Staff.SingleOrDefaultAsync(s => s.Id == member.Id, cancellationToken)
-                ?? throw new BusinessRuleException("That member of staff is no longer there. They may have been deleted on another PC.");
+                ?? throw new BusinessRuleException("That member of staff no longer exists. They may have been deleted on another computer.");
             dbContext.Entry(saving).Property(s => s.Version).OriginalValue = member.Version;
             storedName = saving.Name;
         }
@@ -54,7 +54,7 @@ public sealed class StaffRepository(IDbContextFactory<TinapayanBMSDbContext> dbC
         }
         catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
         {
-            throw new BusinessRuleException($"There's a member of staff called {member.Name} already.", ex);
+            throw new BusinessRuleException($"There is a member of staff called {member.Name} already.", ex);
         }
 
         return saving.Id;

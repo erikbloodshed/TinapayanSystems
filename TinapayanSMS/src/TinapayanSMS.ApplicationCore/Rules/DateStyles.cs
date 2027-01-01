@@ -5,14 +5,14 @@ using TinapayanSMS.Domain.Enums;
 namespace TinapayanSMS.ApplicationCore.Rules;
 
 /// <summary>
-/// The date styles a shop can pick (Settings → Sales and Dates), each with the patterns that draw it: .NET's, for the app's own
+/// The date styles a business can pick (Settings → Sales and Dates), each with the patterns that draw it: .NET's, for the app's own
 /// text; Syncfusion's, for a date picker, which types back in the same pattern; and Excel's, for an export's date cells.
 /// .NET's writes its separators as they are, since a plain / is the culture's own date separator, which isn't a slash
 /// everywhere; month and day names are English, whatever the PC's own language.
 /// </summary>
 public static class DateStyles
 {
-    /// <summary>The styles offered, in the order the picker lists them: the shop's first.</summary>
+    /// <summary>The styles offered, in the order the picker lists them: the business's first.</summary>
     public static IReadOnlyList<DateStyle> All { get; } = Enum.GetValues<DateStyle>();
 
     /// <summary>The pattern for .NET's formatting (ToString), with InvariantCulture.</summary>
@@ -87,7 +87,7 @@ public static class DateStyles
     {
         if (!Enum.IsDefined(style))
         {
-            throw new BusinessRuleException("That date format isn't one TinapayanSMS knows.");
+            throw new BusinessRuleException("That date format is not one TinapayanSMS knows.");
         }
     }
 }

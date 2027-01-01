@@ -59,7 +59,7 @@ public class BatchSheetsStateTests(DatabaseFixture fixture) : PersistenceTestBas
 
         state.ErrorMessage.Should().BeNull();
         state.SuccessMessage.Should().Be("BS-2026-0001's kits were received: every sheet of PS-2026-0001 is back, so its orders were released (R-1).");
-        state.Rows.Should().BeEmpty("To do shows no sheet that's been received");
+        state.Rows.Should().BeEmpty("To do shows no sheet that has been received");
         (await new ProductionOrderRepository(CreateDbContextFactory()).GetAsync(orderId, Cancellation))!.Status.Should().Be(OrderStatus.Released);
     });
 
@@ -71,11 +71,11 @@ public class BatchSheetsStateTests(DatabaseFixture fixture) : PersistenceTestBas
         state.Pick(state.Rows.Single());
 
         state.CheckerToPick = "Carla Diaz";
-        state.CheckPassedCommand.CanExecute().Should().BeFalse("nothing's recorded, so it's still to weigh");
+        state.CheckPassedCommand.CanExecute().Should().BeFalse("nothing is recorded, so it is still to weigh");
         state.Kits[0].WeighedBy = "Dana Go";
         await state.RecordAsync(state.Kits[0]);
 
-        state.SelectedSheet!.Step.Should().Be(SheetStep.ToWeigh, "the Wet kit isn't recorded, and the Dry kit's lines have no actual weight");
+        state.SelectedSheet!.Step.Should().Be(SheetStep.ToWeigh, "the Wet kit is not recorded, and the Dry kit's lines have no actual weight");
     });
 
     [Test]
@@ -94,9 +94,9 @@ public class BatchSheetsStateTests(DatabaseFixture fixture) : PersistenceTestBas
         state.IsWithin = false;
         state.CheckedBy = "Ana Reyes";
         await state.AddCommand.ExecuteAsync();
-        state.ErrorMessage.Should().Be("Say what was done: QA told, and the material labelled HOLD.");
+        state.ErrorMessage.Should().Be("Specify what was done: QA notified, and the material labelled HOLD.");
 
-        state.ActionTaken = "QA told; cream on HOLD";
+        state.ActionTaken = "QA notified; cream on HOLD";
         await state.AddCommand.ExecuteAsync();
         state.Checks.Should().ContainSingle().Which.Should().Match<DailyCheck>(c => c.Equipment == "Chiller A" && !c.IsWithin);
 

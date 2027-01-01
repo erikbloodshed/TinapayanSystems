@@ -13,13 +13,13 @@ public static class SavedPlanRules
 
     public static readonly string NameTooLongText = $"A plan's name can be at most {SavedPlan.NameMaxLength} characters.";
 
-    public const string NoLinesText = "There's nothing in the plan to save. Select a product and type how many to make first.";
+    public const string NoLinesText = "There is nothing in the plan to save. Select a product and type how many to make first.";
 
     public const string UnitsText = "Each product in a plan needs more than 0 units to make.";
 
-    public const string MadeText = "What was made can't be below 0.";
+    public const string MadeText = "What was made cannot be below 0.";
 
-    public const string LeftoverText = "What was left over must be from 0 to what was made, and needs Made typed first.";
+    public const string LeftoverText = "The excess must be from 0 to what was made, and Made is entered first.";
 
     /// <summary>
     /// Refuses a plan that can't be saved: no name or too long a name, no lines, a line of 0 units or fewer, or a line's

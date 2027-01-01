@@ -74,7 +74,7 @@ public class PrintingStateTests(DatabaseFixture fixture) : PersistenceTestBase(f
         await state.SaveCommand.ExecuteAsync();
 
         state.ErrorMessage.Should().BeNull();
-        state.EditingShopName.Should().Be("Tinapayan Festival Bakeshoppe", "the field shows the name as it's kept");
+        state.EditingShopName.Should().Be("Tinapayan Festival Bakeshoppe", "the field shows the name as it is kept");
         page.Settings.ShopName.Should().Be("Tinapayan Festival Bakeshoppe");
         page.HasHeading.Should().BeTrue();
         page.TypeScale.Should().Be(0.9m);
@@ -95,7 +95,7 @@ public class PrintingStateTests(DatabaseFixture fixture) : PersistenceTestBase(f
         try
         {
             using var _ = state.ChooseLogoFile.RegisterHandler(interaction => interaction.SetOutput(file));
-            state.RemoveLogoCommand.CanExecute().Should().BeFalse("there's no logo to remove");
+            state.RemoveLogoCommand.CanExecute().Should().BeFalse("there is no logo to remove");
 
             await state.ChooseLogoCommand.ExecuteAsync();
             await state.SaveCommand.ExecuteAsync();
@@ -150,6 +150,6 @@ public class PrintingStateTests(DatabaseFixture fixture) : PersistenceTestBase(f
 
         state.PrintedAreaText.Should().Be("Printable area: 170 × 255 mm");
         changed.Should().Contain(nameof(PrintingState.PrintedAreaText));
-        page.PrintedArea.Should().Be(new ApplicationCore.Rules.PageArea(182m, 267m), "nothing's in use until it's saved");
+        page.PrintedArea.Should().Be(new ApplicationCore.Rules.PageArea(182m, 267m), "nothing is in use until it is saved");
     });
 }

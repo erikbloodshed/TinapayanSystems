@@ -27,7 +27,7 @@ public static class SalesOrderStatusRules
     {
         if (!CanMove(from, to))
         {
-            throw new BusinessRuleException($"An order that's {Describe(from)} can't be made {Describe(to)}.");
+            throw new BusinessRuleException($"An order that is {Describe(from)} cannot be made {Describe(to)}.");
         }
     }
 

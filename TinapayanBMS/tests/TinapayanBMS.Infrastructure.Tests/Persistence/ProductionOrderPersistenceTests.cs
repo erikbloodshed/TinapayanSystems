@@ -68,7 +68,7 @@ public class ProductionOrderPersistenceTests(DatabaseFixture fixture) : Persiste
 
         data.AcceptedThatDay.Should().Equal(new Dictionary<int, decimal> { [UbeRoll] = 70m });
         first.Status.Should().Be(OrderStatus.Accepted);
-        (await refused.Should().ThrowAsync<BusinessRuleException>()).WithMessage("It can't be accepted as ordered. Ube Roll: 110 on *");
+        (await refused.Should().ThrowAsync<BusinessRuleException>()).WithMessage("It cannot be accepted as ordered. Ube Roll: 110 on *");
         (await repository.GetAsync(second.Id, Cancellation))!.Status.Should().Be(OrderStatus.Received);
     }
 
@@ -86,7 +86,7 @@ public class ProductionOrderPersistenceTests(DatabaseFixture fixture) : Persiste
         reopened!.Status = OrderStatus.Received;
         var back = () => repository.SaveAsync(reopened, Cancellation);
 
-        (await changed.Should().ThrowAsync<BusinessRuleException>()).WithMessage("Order SO-1 is accepted, so its store, dates and products can't change. A change now is a new order: use Change.");
+        (await changed.Should().ThrowAsync<BusinessRuleException>()).WithMessage("Order SO-1 is accepted, so its store, dates and products cannot change. A change now is a new order: use Change.");
         (await back.Should().ThrowAsync<BusinessRuleException>()).WithMessage("The order has been accepted. A change now is a new order*");
     }
 
@@ -115,7 +115,7 @@ public class ProductionOrderPersistenceTests(DatabaseFixture fixture) : Persiste
         var id = await repository.SaveAsync(Order(store.Id, "SO-1", Saturday, (UbeRoll, 10m)), Cancellation);
         var opened = await repository.GetAsync(id, Cancellation);
         var other = await repository.GetAsync(id, Cancellation);
-        other!.Notes = "Saved on the other PC";
+        other!.Notes = "Saved on the other computer";
         await repository.SaveAsync(other, Cancellation);
 
         opened!.Notes = "Mine";

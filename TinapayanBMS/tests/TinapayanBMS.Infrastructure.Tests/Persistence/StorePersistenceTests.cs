@@ -34,7 +34,7 @@ public class StorePersistenceTests(DatabaseFixture fixture) : PersistenceTestBas
 
         var refused = () => CreateRepository().SaveAsync(new Store { Name = "branch 2" }, Cancellation);
 
-        (await refused.Should().ThrowAsync<BusinessRuleException>()).WithMessage("There's a store called branch 2 already.");
+        (await refused.Should().ThrowAsync<BusinessRuleException>()).WithMessage("There is a store called branch 2 already.");
     }
 
     [Test]
@@ -69,7 +69,7 @@ public class StorePersistenceTests(DatabaseFixture fixture) : PersistenceTestBas
         var refused = () => repository.DeleteAsync(used.Id, Cancellation);
         await repository.DeleteAsync(unused.Id, Cancellation);
 
-        (await refused.Should().ThrowAsync<BusinessRuleException>()).WithMessage("Branch 2 has orders in the register*Untick Active instead*");
+        (await refused.Should().ThrowAsync<BusinessRuleException>()).WithMessage("Branch 2 has orders in the register*Clear Active instead*");
         (await repository.GetAllAsync(Cancellation)).Select(s => s.Name).Should().Equal("Branch 2");
     }
 

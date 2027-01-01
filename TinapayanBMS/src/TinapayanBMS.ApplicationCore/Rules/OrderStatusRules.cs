@@ -37,10 +37,10 @@ public static class OrderStatusRules
         {
             OrderStatus.Accepted when to is OrderStatus.Received or OrderStatus.AwaitingAnswer or OrderStatus.NotAccepted =>
                 "The order has been accepted. A change now is a new order: use Change, and it goes through the checks again.",
-            OrderStatus.NotAccepted => "The order was closed as not accepted. If the customer comes back, log it as a new order.",
+            OrderStatus.NotAccepted => "The order was closed as not accepted. If the customer returns, log it as a new order.",
             OrderStatus.Replaced => "A change replaced this order: work on the change instead.",
             OrderStatus.Released => "The order has been released.",
-            _ => $"An order that's {Describe(from)} can't be made {Describe(to)}.",
+            _ => $"An order that is {Describe(from)} cannot be made {Describe(to)}.",
         });
     }
 
@@ -51,7 +51,7 @@ public static class OrderStatusRules
         {
             throw new BusinessRuleException(blocking.Outcome == CheckOutcome.NeedsQa
                 ? $"QA must decide first. {blocking.Text}"
-                : $"It can't be accepted as ordered. {blocking.Text} Offer an alternative, or close it as not accepted.");
+                : $"It cannot be accepted as ordered. {blocking.Text} Offer an alternative, or close it as not accepted.");
         }
     }
 

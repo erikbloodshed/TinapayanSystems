@@ -11,7 +11,7 @@ public class MixFingerprintsTests
         var recipe = MixFingerprints.Of([(1, 1000m), (2, 600m)]);
 
         recipe.Should().HaveLength(MixFingerprints.Length);
-        MixFingerprints.Of([(2, 600.0m), (1, 1000m)]).Should().Be(recipe, "trailing zeros and order aren't a change");
+        MixFingerprints.Of([(2, 600.0m), (1, 1000m)]).Should().Be(recipe, "trailing zeros and order are not a change");
         MixFingerprints.Of([(1, 1000m), (2, 650m)]).Should().NotBe(recipe);
         MixFingerprints.Of([(1, 1000m), (3, 600m)]).Should().NotBe(recipe);
     }
@@ -22,7 +22,7 @@ public class MixFingerprintsTests
         var recipe = MixFingerprints.Of([(1, 1000m)]);
 
         MixFingerprints.ChangeOf(recipe, recipe).Should().BeNull();
-        MixFingerprints.ChangeOf(null, recipe).Should().BeNull("a pack weighed before fingerprints were kept can't tell");
+        MixFingerprints.ChangeOf(null, recipe).Should().BeNull("a pack weighed before fingerprints were kept cannot tell");
         MixFingerprints.ChangeOf(recipe, null).Should().Be("Its mix is no longer in TinapayanRMS.");
         MixFingerprints.ChangeOf(recipe, MixFingerprints.Of([(1, 900m)])).Should().StartWith("Its mix has changed in TinapayanRMS");
     }

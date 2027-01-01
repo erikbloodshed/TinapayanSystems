@@ -88,6 +88,6 @@ public class MixLinePartRulesTests
     {
         var refused = () => Move([], Dry, Wet, null);
 
-        refused.Should().Throw<BusinessRuleException>().WithMessage("There's no Sugar in that group to move.");
+        refused.Should().Throw<BusinessRuleException>().WithMessage("There is no Sugar in that group to move.");
     }
 }

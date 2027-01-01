@@ -105,7 +105,7 @@
                             <thead>
                                 <tr>
                                     <th>Code</th><th>Product / Order</th><th>Customer</th><th>Needed At</th><th>Pickup or Delivery</th>
-                                    <th class="col-number">Ordered</th><th class="col-number">Produced</th><th class="col-number">Still to Make</th><th>Unit</th>
+                                    <th class="col-number">Ordered</th><th class="col-number">Produced</th><th class="col-number">Remaining</th><th>Unit</th>
                                 </tr>
                             </thead>
                             @foreach (var day in State!.Production.Days)
@@ -118,7 +118,7 @@
                                     }
                                     @if (day.NotMade.Count > 0)
                                     {
-                                        <tr @key="@("not-made")" class="production-group"><td colspan="9">Not made here</td></tr>
+                                        <tr @key="@("not-made")" class="production-group"><td colspan="9">Not made in-house</td></tr>
                                         @foreach (var product in day.NotMade)
                                         {
                                             @ProductRows(product)

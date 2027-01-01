@@ -52,7 +52,7 @@ public sealed class AccessSettingsRepository(IDbContextFactory<TinapayanBMSDbCon
         PasswordRules.EnsureValid(newPassword, PasswordRules.MinLength);
         if (!await VerifyAsync(currentPassword, cancellationToken))
         {
-            throw new BusinessRuleException("That isn't the current password.");
+            throw new BusinessRuleException("That is not the current password.");
         }
 
         var hashed = await Task.Run(() => PasswordRules.Hash(newPassword, PasswordRules.MinLength), cancellationToken);

@@ -13,7 +13,7 @@ namespace TinapayanSMS.Infrastructure.Repositories;
 /// </summary>
 public sealed class ProductCategoryRepository(IDbContextFactory<TinapayanSMSDbContext> dbContextFactory) : IProductCategoryRepository
 {
-    private const string GoneText = "A category in the table is no longer there. It may have been deleted on another PC: press Discard.";
+    private const string GoneText = "A category in the table no longer exists. It may have been deleted on another computer: press Discard.";
 
     public async Task<IReadOnlyList<ProductCategory>> GetAllAsync(CancellationToken cancellationToken)
     {
@@ -129,5 +129,5 @@ public sealed class ProductCategoryRepository(IDbContextFactory<TinapayanSMSDbCo
         }
     }
 
-    private static string TakenText(string name) => $"There's already a category named '{name}'. Each category needs a name of its own.";
+    private static string TakenText(string name) => $"There is already a category named '{name}'. Each category needs a name of its own.";
 }

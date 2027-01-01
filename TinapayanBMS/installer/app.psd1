@@ -1,10 +1,10 @@
-# What TinapayanBMS is, for the administrator's scripts the shop's apps share (Shared\installer\scripts), which setup puts in
+# What TinapayanBMS is, for the administrator's scripts the business's apps share (Shared\installer\scripts), which setup puts in
 # Program Files\TinapayanBMS\Scripts with this file beside them. The same as its setup's TinapayanBMSApp.cs, which a test holds it to.
 @{
     Name = 'TinapayanBMS'
     Role = 'tinapayanbms'
 
-    # Its section of the database the shop's apps share, and the database it had to itself before.
+    # Its section of the database the business's apps share, and the database it had to itself before.
     Section = 'bms'
     EarlierDatabase = 'tinapayanbms'
 

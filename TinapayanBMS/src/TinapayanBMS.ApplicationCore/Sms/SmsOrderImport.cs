@@ -116,7 +116,7 @@ public sealed class SmsOrderImport(ISmsOrderSource sms, IProductionOrderReposito
         catch (BusinessRuleException ex)
         {
             tally.Refused.Add(order.Number);
-            tally.Tell(order, $"{order.Number} couldn't be taken into the Order Register: {ex.Message} It's tried again at each sync.");
+            tally.Tell(order, $"{order.Number} could not be taken into the Order Register: {ex.Message} It is tried again at each sync.");
         }
     }
 
@@ -137,7 +137,7 @@ public sealed class SmsOrderImport(ISmsOrderSource sms, IProductionOrderReposito
             {
                 tally.Tell(
                     order,
-                    $"{order.Number} was cancelled in TinapayanSMS after Production accepted it: take it off the schedule by hand.");
+                    $"{order.Number} was cancelled in TinapayanSMS after Production accepted it: remove it from the schedule manually.");
                 return;
             }
 
@@ -178,7 +178,7 @@ public sealed class SmsOrderImport(ISmsOrderSource sms, IProductionOrderReposito
         {
             tally.Tell(order, string.Create(
                 CultureInfo.CurrentCulture,
-                $"{order.Number} changed in TinapayanSMS after Production answered it ({OrderStatusRules.Describe(existing.Status)}): compare the two and change it here by hand."));
+                $"{order.Number} changed in TinapayanSMS after Production answered it ({OrderStatusRules.Describe(existing.Status)}): compare the two and change it here manually."));
             return;
         }
 
@@ -233,7 +233,7 @@ public sealed class SmsOrderImport(ISmsOrderSource sms, IProductionOrderReposito
         var bought = order.Lines.Where(l => l.RmsProductId is null).Select(l => l.ProductName).ToList();
         if (bought.Count > 0)
         {
-            parts.Add($"Not made here: {string.Join(", ", bought)}.");
+            parts.Add($"Not made in-house: {string.Join(", ", bought)}.");
         }
 
         return parts.Count == 0 ? null : Clip(string.Join(" ", parts), ProductionOrder.TextMaxLength);

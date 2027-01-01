@@ -33,5 +33,5 @@ public sealed class VimKeysState(IViewStateStore viewState, SyncState sync)
 
     protected override VimCommandResult OpenSettings() => new(Url: UrlOf(AppScreen.Settings));
 
-    protected override VimCommandResult Sync() => Execute(sync.SyncCommand, "Sync isn't here.", "A sync is running already.");
+    protected override VimCommandResult Sync() => Execute(sync.SyncCommand, "Sync is not available here.", "A sync is running already.");
 }

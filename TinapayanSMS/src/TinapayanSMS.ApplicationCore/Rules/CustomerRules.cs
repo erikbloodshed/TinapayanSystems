@@ -12,7 +12,7 @@ public static class CustomerRules
 
     /// <summary>
     /// A new customer's code: C- and the next number after the highest such code among <paramref name="codes"/>, from
-    /// C-0001. A code of the shop's own (JOLLY-MKT) counts for nothing.
+    /// C-0001. A code of the business's own (JOLLY-MKT) counts for nothing.
     /// </summary>
     public static string NextCode(IEnumerable<string> codes)
     {
@@ -39,7 +39,7 @@ public static class CustomerRules
 
         if (!string.IsNullOrWhiteSpace(customer.Email) && !MailAddress.TryCreate(customer.Email.Trim(), out _))
         {
-            throw new BusinessRuleException($"{customer.Email.Trim()} isn't an email address.");
+            throw new BusinessRuleException($"{customer.Email.Trim()} is not an email address.");
         }
 
         if (customer.WithholdingTaxPercent < 0m || customer.WithholdingTaxPercent > SalesOrderRules.MaxWithholdingTaxPercent)
@@ -54,7 +54,7 @@ public static class CustomerRules
 
         if (customer.CreditLimit is < 0m)
         {
-            throw new BusinessRuleException("The credit limit can't be below 0. Leave it blank for no limit.");
+            throw new BusinessRuleException("The credit limit cannot be below 0. Leave it blank for no limit.");
         }
 
         if (customer.ScPwdKind is not null && string.IsNullOrWhiteSpace(customer.ScPwdIdNumber))

@@ -13,7 +13,7 @@ namespace TinapayanBMS.Infrastructure.Repositories;
 /// </summary>
 public sealed class BatchSheetRepository(IDbContextFactory<TinapayanBMSDbContext> dbContextFactory) : IBatchSheetRepository
 {
-    private const string GoneText = "That Batch Sheet is no longer there.";
+    private const string GoneText = "That Batch Sheet no longer exists.";
 
     public async Task<IReadOnlyList<SheetWork>> GetAllAsync(CancellationToken cancellationToken)
     {
@@ -39,14 +39,14 @@ public sealed class BatchSheetRepository(IDbContextFactory<TinapayanBMSDbContext
         await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
         var sheet = await SheetAsync(dbContext, sheetId, version, cancellationToken);
         var kit = await dbContext.Packs.Include(p => p.Lines).SingleOrDefaultAsync(p => p.Id == packId && p.BatchSheetId == sheetId, cancellationToken)
-            ?? throw new BusinessRuleException($"That kit isn't one of {sheet.Number}'s.");
+            ?? throw new BusinessRuleException($"That kit is not one of {sheet.Number}'s.");
         StaffRules.EnsureSigns(
             await dbContext.Staff.AsNoTracking().ToListAsync(cancellationToken), weighedBy, StaffRoles.DryStorekeeper | StaffRoles.WetStorekeeper, "weighed the kit", "Storekeeper");
         var lineIds = kit.Lines.Select(l => l.Id).ToList();
         if (await dbContext.StockMovements.AnyAsync(m => m.PackLineId != null && lineIds.Contains(m.PackLineId.Value), cancellationToken))
         {
             throw new BusinessRuleException(
-                $"{sheet.Number}'s {kit.GroupName} kit is posted to pre-weigh's stock cards already, so it's kept as it was. A difference is a Stock Adjustment Request.");
+                $"{sheet.Number}'s {kit.GroupName} kit is posted to pre-weigh's stock cards already, so it is kept as it was. A difference is a Stock Adjustment Request.");
         }
 
         foreach (var weighed in lines)

@@ -5,20 +5,20 @@ using TinapayanSMS.Domain.Enums;
 namespace TinapayanSMS.Presentation.Shared;
 
 /// <summary>
-/// How the app shows a date: in the shop's style (Settings → Sales and Dates, SalesSettings.DateStyle), 12/08/2026 until it's
+/// How the app shows a date: in the business's style (Settings → Sales and Dates, SalesSettings.DateStyle), 12/08/2026 until it's
 /// changed, whatever the PC's own date settings. The style is read as the app starts (StartupTasks), and again whenever
 /// Sales Orders reads the settings, and put in use at once where Settings saves it; what's drawn next shows it. A time
 /// follows as "h:mm tt". File names keep yyyy-MM-dd: a name can't hold a slash.
 /// </summary>
 /// <remarks>
-/// One style for the whole app, as the screens, printouts and exports all show the shop's: a static, as the text helpers
+/// One style for the whole app, as the screens, printouts and exports all show the business's: a static, as the text helpers
 /// that show a date (SalesOrderText.DayText) are. A test that changes it puts it back.
 /// </remarks>
 public static class DateText
 {
     private static int _style = (int)DateStyle.MonthDayYear;
 
-    /// <summary>The shop's style, in use now.</summary>
+    /// <summary>The business's style, in use now.</summary>
     public static DateStyle Style
     {
         get => (DateStyle)Volatile.Read(ref _style);

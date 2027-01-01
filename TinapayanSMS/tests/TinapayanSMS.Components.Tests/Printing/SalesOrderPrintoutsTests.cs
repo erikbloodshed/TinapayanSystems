@@ -32,7 +32,7 @@ public class SalesOrderPrintoutsTests
             "Gross|5,970.00", "Less discounts|-540.00", "Less VAT|-7.50", "Less SC/PWD discount|-12.50", "Total|5,410.00", "Less withholding tax|-43.39", "Amount Due|5,366.61");
         Rows(printed, ".print-vat tr").Should().Equal("VATable sales|4,339.29", "VAT|520.71", "VAT-exempt sales|550.00", "Zero-rated sales|0.00");
         printed.FindAll(".print-small").Select(p => p.TextContent).Should().Equal(
-            "Senior Citizen: Nena Cruz, ID SC-12345", "Notes: Ring twice", "Prices include VAT where it applies. This isn't an official receipt or invoice.");
+            "Senior Citizen: Nena Cruz, ID SC-12345", "Notes: Ring twice", "Prices include VAT where it applies. This is not an official receipt or invoice.");
     }
 
     [Test]
@@ -80,7 +80,7 @@ public class SalesOrderPrintoutsTests
         var text = printed.Find(".print-document").TextContent;
         foreach (var price in new[] { "4.50", "4,860.00", "200.00", "500.00", "35.00", "50.00", "5,970.00", "5,410.00", "5,366.61", "10%", "SC/PWD" })
         {
-            text.Should().NotContain(price, "the slip goes with the goods, past people the prices aren't for");
+            text.Should().NotContain(price, "the slip goes with the goods, past people the prices are not for");
         }
     }
 

@@ -10,7 +10,7 @@ namespace TinapayanBMS.Infrastructure.Repositories;
 /// <summary>The stores. A save over a version saved since is refused by PostgreSQL itself, as a group's is.</summary>
 public sealed class StoreRepository(IDbContextFactory<TinapayanBMSDbContext> dbContextFactory) : IStoreRepository
 {
-    private const string GoneText = "That store is no longer there. It may have been deleted on another PC.";
+    private const string GoneText = "That store no longer exists. It may have been deleted on another computer.";
 
     public async Task<IReadOnlyList<Store>> GetAllAsync(CancellationToken cancellationToken)
     {
@@ -49,7 +49,7 @@ public sealed class StoreRepository(IDbContextFactory<TinapayanBMSDbContext> dbC
         }
         catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
         {
-            throw new BusinessRuleException($"There's a store called {store.Name} already.", ex);
+            throw new BusinessRuleException($"There is a store called {store.Name} already.", ex);
         }
 
         return saving.Id;
@@ -67,7 +67,7 @@ public sealed class StoreRepository(IDbContextFactory<TinapayanBMSDbContext> dbC
         if (await dbContext.ProductionOrders.AnyAsync(o => o.StoreId == id, cancellationToken)
             || await dbContext.StandingOrders.AnyAsync(s => s.StoreId == id, cancellationToken))
         {
-            throw new BusinessRuleException($"{store.Name} has orders in the register, which keep it. Untick Active instead, and it's no longer offered.");
+            throw new BusinessRuleException($"{store.Name} has orders in the register, which keep it. Clear Active instead, and it is no longer offered.");
         }
 
         dbContext.Stores.Remove(store);

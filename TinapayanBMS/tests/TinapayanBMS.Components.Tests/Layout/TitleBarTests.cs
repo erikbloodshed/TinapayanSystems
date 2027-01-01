@@ -32,7 +32,7 @@ public class TitleBarTests
     [Test]
     public async Task Sync_runs_the_sync_and_the_caption_follows_it()
     {
-        var rms = new FakeRmsRecipeSource { Unavailable = new RmsUnavailableException("Couldn't reach TinapayanRMS at http://office-pc:5290.") };
+        var rms = new FakeRmsRecipeSource { Unavailable = new RmsUnavailableException("Could not reach TinapayanRMS at http://office-pc:5290.") };
         await using var context = AppServices.NewContext();
         context.Services.AddSingleton<IRmsRecipeSource>(rms);
         context.RenderingAsTheWebView();
@@ -44,11 +44,11 @@ public class TitleBarTests
         await bar.Find("button[aria-label='Sync']").ClickAsync(new());
 
         await bar.WaitForAssertionAsync(() => told.Should().ContainSingle());
-        told[0].Message.Should().Be("Couldn't sync from TinapayanRMS: Couldn't reach TinapayanRMS at http://office-pc:5290.");
+        told[0].Message.Should().Be("Could not sync from TinapayanRMS: Could not reach TinapayanRMS at http://office-pc:5290.");
         await bar.WaitForAssertionAsync(() =>
         {
             bar.Find(".titlebar-sync").TextContent.Should().Be("Never synced from TinapayanRMS", "a sync that fails leaves the last copy as it was");
-            bar.Find("button[aria-label='Sync']").HasAttribute("disabled").Should().BeFalse("Sync can be pressed again once it's done");
+            bar.Find("button[aria-label='Sync']").HasAttribute("disabled").Should().BeFalse("Sync can be pressed again once it is done");
         });
     }
 

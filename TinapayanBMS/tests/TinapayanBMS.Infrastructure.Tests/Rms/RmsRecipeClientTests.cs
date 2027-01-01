@@ -108,7 +108,7 @@ public class RmsRecipeClientTests
 
         var refused = () => client.GetStatusAsync(Cancellation);
 
-        await refused.Should().ThrowAsync<RmsUnavailableException>().WithMessage("TinapayanRMS didn't accept the key.*");
+        await refused.Should().ThrowAsync<RmsUnavailableException>().WithMessage("TinapayanRMS did not accept the key.*");
     }
 
     [Test]
@@ -118,7 +118,7 @@ public class RmsRecipeClientTests
 
         var refused = () => client.GetStatusAsync(Cancellation);
 
-        await refused.Should().ThrowAsync<RmsUnavailableException>().WithMessage("What answered at http://localhost:5290 isn't TinapayanRMS's Recipe API.*");
+        await refused.Should().ThrowAsync<RmsUnavailableException>().WithMessage("What answered at http://localhost:5290 is not TinapayanRMS's Recipe API.*");
     }
 
     [Test]
@@ -128,7 +128,7 @@ public class RmsRecipeClientTests
 
         var refused = () => client.GetStatusAsync(Cancellation);
 
-        await refused.Should().ThrowAsync<BusinessRuleException>().WithMessage("\"office pc\" isn't a web address.*");
+        await refused.Should().ThrowAsync<BusinessRuleException>().WithMessage("\"office pc\" is not a web address.*");
     }
 
     [Test]
@@ -140,7 +140,7 @@ public class RmsRecipeClientTests
 
         var refused = () => client.GetStatusAsync(Cancellation);
 
-        await refused.Should().ThrowAsync<RmsUnavailableException>().WithMessage("Couldn't reach TinapayanRMS at http://127.0.0.1:1.*");
+        await refused.Should().ThrowAsync<RmsUnavailableException>().WithMessage("Could not reach TinapayanRMS at http://127.0.0.1:1.*");
     }
 
     private static RmsRecipeClient Client(RmsSettings settings, Func<HttpRequestMessage, HttpResponseMessage> answer) =>

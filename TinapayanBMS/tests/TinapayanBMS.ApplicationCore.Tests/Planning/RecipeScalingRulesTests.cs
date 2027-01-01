@@ -71,7 +71,7 @@ public class RecipeScalingRulesTests
     public void UnitsToBuy_rounds_up_to_whole_purchase_units()
     {
         RecipeScalingRules.UnitsToBuy(30000m, 25000m).Should().Be(2m);
-        RecipeScalingRules.UnitsToBuy(50000m, 25000m).Should().Be(2m, "an exact multiple isn't one more");
+        RecipeScalingRules.UnitsToBuy(50000m, 25000m).Should().Be(2m, "an exact multiple is not one more");
         RecipeScalingRules.UnitsToBuy(1m, 25000m).Should().Be(1m);
         RecipeScalingRules.UnitsToBuy(1500m, 1m).Should().Be(1500m);
     }

@@ -34,4 +34,4 @@ async function load() {
 
 // A failure is logged, and Blazor starts all the same: a component whose script is missing then shows the error bar,
 // where a page that never started would stay blank.
-export const syncfusionScripts = load().catch(error => console.error("Syncfusion's scripts didn't load.", error));
+export const syncfusionScripts = load().catch(error => console.error("Syncfusion's scripts did not load.", error));

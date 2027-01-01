@@ -26,7 +26,7 @@ public class StaffRulesTests
         ((Action)(() => StaffRules.EnsureValid(new StaffMember { Name = " ", Roles = StaffRoles.LineLead }))).Should().Throw<BusinessRuleException>()
             .WithMessage("Give the member of staff a name.");
         ((Action)(() => StaffRules.EnsureValid(new StaffMember { Name = "Ana" }))).Should().Throw<BusinessRuleException>()
-            .WithMessage("Tick at least one of Ana's roles.");
+            .WithMessage("Select at least one of Ana's roles.");
     }
 
     [Test]
@@ -34,7 +34,7 @@ public class StaffRulesTests
     {
         ((Action)(() => StaffRules.EnsureSigns(Staff, "ben cruz", StaffRoles.QualityAssurance, "decided for QA"))).Should().NotThrow();
         ((Action)(() => StaffRules.EnsureSigns(Staff, "Ana Reyes", StaffRoles.ProductionSupervisor, "approves"))).Should().Throw<BusinessRuleException>()
-            .WithMessage("Ana Reyes isn't an active Production Supervisor in Settings → Staff*");
+            .WithMessage("Ana Reyes is not an active Production Supervisor in Settings → Staff*");
         ((Action)(() => StaffRules.EnsureSigns(Staff, "Dan Lim", StaffRoles.ProductionSupervisor, "approves"))).Should().Throw<BusinessRuleException>();
         ((Action)(() => StaffRules.EnsureSigns(Staff, " ", StaffRoles.ProductionSupervisor, "approves the schedule"))).Should().Throw<BusinessRuleException>()
             .WithMessage("Select who approves the schedule: the Production Supervisor.");

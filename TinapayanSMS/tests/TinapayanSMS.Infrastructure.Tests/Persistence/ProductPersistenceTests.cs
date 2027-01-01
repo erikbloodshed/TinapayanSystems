@@ -42,7 +42,7 @@ public class ProductPersistenceTests(DatabaseFixture fixture) : PersistenceTestB
         var sameName = () => products.SaveAsync(new Product { Code = "PAN-002", Name = "PANDESAL", Price = 5m }, Cancellation);
 
         await sameCode.Should().ThrowAsync<BusinessRuleException>().WithMessage("Another product has the code pan-001*");
-        await sameName.Should().ThrowAsync<BusinessRuleException>().WithMessage("There's a product named PANDESAL already*");
+        await sameName.Should().ThrowAsync<BusinessRuleException>().WithMessage("There is a product named PANDESAL already*");
     }
 
     [Test]
@@ -83,6 +83,6 @@ public class ProductPersistenceTests(DatabaseFixture fixture) : PersistenceTestB
         mine.Price = 6m;
         var save = () => products.SaveAsync(mine, Cancellation);
 
-        await save.Should().ThrowAsync<BusinessRuleException>().WithMessage("That product is no longer there*");
+        await save.Should().ThrowAsync<BusinessRuleException>().WithMessage("That product no longer exists*");
     }
 }

@@ -125,7 +125,7 @@ public class ProductionReportsTests
         ProductionReports.EnsureProduced(0m);
         ProductionReports.EnsureProduced(1_250.5m);
 
-        FluentActions.Invoking(() => ProductionReports.EnsureProduced(-1m)).Should().Throw<BusinessRuleException>().WithMessage("What's made must be from 0 to *");
+        FluentActions.Invoking(() => ProductionReports.EnsureProduced(-1m)).Should().Throw<BusinessRuleException>().WithMessage("What is made must be from 0 to *");
         FluentActions.Invoking(() => ProductionReports.EnsureProduced(ProductionReports.MaxProduced + 1m)).Should().Throw<BusinessRuleException>();
     }
 

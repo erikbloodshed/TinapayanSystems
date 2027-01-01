@@ -100,7 +100,7 @@ public class RequisitionRulesTests
         new MmsRequisitionStatus?[] { null, MmsRequisitionStatus.Submitted, MmsRequisitionStatus.Approved, MmsRequisitionStatus.PartlyReleased, MmsRequisitionStatus.Rejected }
             .Select(Replaced).Should().AllBeEquivalentTo(true);
         new MmsRequisitionStatus?[] { MmsRequisitionStatus.Released, MmsRequisitionStatus.ClosedShort, MmsRequisitionStatus.Cancelled }.Select(Replaced).Should().AllBeEquivalentTo(false);
-        RequisitionRules.IsReplaced(Slip(1000m)).Should().BeFalse("it's the schedule's own");
+        RequisitionRules.IsReplaced(Slip(1000m)).Should().BeFalse("it is the schedule's own");
     }
 
     [Test]
@@ -121,7 +121,7 @@ public class RequisitionRulesTests
         var slip = Slip(1000m);
 
         RequisitionRules.Take(slip, Said(MmsRequisitionStatus.Submitted) with { Lines = [new MmsRequisitionLine(1, "Flour", "g", 1000m, null, 0m)] }, Now);
-        RequisitionRules.Cut(slip).Should().BeEmpty("it isn't decided yet");
+        RequisitionRules.Cut(slip).Should().BeEmpty("it is not decided yet");
         RequisitionRules.Take(slip, Said(MmsRequisitionStatus.Approved) with { Lines = [new MmsRequisitionLine(1, "Flour", "g", 1000m, 600m, 0m)] }, Now);
         RequisitionRules.Cut(slip).Should().ContainSingle().Which.ApprovedGrams.Should().Be(600m);
     }
@@ -131,7 +131,7 @@ public class RequisitionRulesTests
     {
         var plan = new SavedPlan { Name = "Saturday", ScheduleNumber = "PS-2026-0001", Revision = 1 };
         FluentActions.Invoking(() => RequisitionRules.EnsureCanIssue(plan, new MaterialRequirement()))
-            .Should().Throw<BusinessRuleException>().WithMessage("PS-2026-0001 isn't approved*");
+            .Should().Throw<BusinessRuleException>().WithMessage("PS-2026-0001 is not approved*");
         plan.ApprovedAt = new DateTime(2026, 12, 1);
         FluentActions.Invoking(() => RequisitionRules.EnsureCanIssue(plan, null))
             .Should().Throw<BusinessRuleException>().WithMessage("PS-2026-0001 has no Material Requirement for revision 1*");

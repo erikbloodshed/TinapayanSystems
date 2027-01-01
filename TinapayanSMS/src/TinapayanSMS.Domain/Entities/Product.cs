@@ -1,7 +1,7 @@
 namespace TinapayanSMS.Domain.Entities;
 
 /// <summary>
-/// A product the shop sells: its code, name, category and unit, and its price, VAT included when it's VATable. It may be
+/// A product the business sells: its code, name, category and unit, and its price, VAT included when it's VATable. It may be
 /// linked to a TinapayanRMS product (<see cref="RmsProductId"/>), which is what TinapayanBMS plans production by: an order's
 /// line of a linked product reaches TinapayanBMS's Order Register; one of a product with no link is sold from stock. A
 /// product on an order isn't deleted: it's made inactive.
@@ -16,7 +16,7 @@ public sealed class Product
 
     public int Id { get; set; }
 
-    /// <summary>The shop's code for it (a SKU or barcode), unique ignoring case.</summary>
+    /// <summary>The business's code for it (a SKU or barcode), unique ignoring case.</summary>
     public string Code { get; set; } = string.Empty;
 
     /// <summary>Unique ignoring case.</summary>

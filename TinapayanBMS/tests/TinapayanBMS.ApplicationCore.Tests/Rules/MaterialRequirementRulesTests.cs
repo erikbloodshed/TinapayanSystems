@@ -31,7 +31,7 @@ public class MaterialRequirementRulesTests
     {
         var line = new MaterialRequirementLine { MaterialName = "Flour", RequiredGrams = 1000m, PreWeighCounted = 300m };
 
-        MaterialRequirementRules.ShortfallOf(line).Should().BeNull("the warehouse isn't read yet");
+        MaterialRequirementRules.ShortfallOf(line).Should().BeNull("the warehouse is not read yet");
         line.WarehouseGrams = 500m;
         MaterialRequirementRules.ShortfallOf(line).Should().Be(200m);
         line.WarehouseGrams = 900m;
@@ -65,9 +65,9 @@ public class MaterialRequirementRulesTests
         FluentActions.Invoking(() => MaterialRequirementRules.EnsureCounted(requirement, new Dictionary<int, decimal?> { [1] = 0m, [2] = null }))
             .Should().Throw<BusinessRuleException>().WithMessage("Count Water too*");
         FluentActions.Invoking(() => MaterialRequirementRules.EnsureCounted(requirement, new Dictionary<int, decimal?> { [1] = -1m, [2] = 0m }))
-            .Should().Throw<BusinessRuleException>().WithMessage("Flour's count can't be below 0.");
+            .Should().Throw<BusinessRuleException>().WithMessage("Flour's count cannot be below 0.");
         FluentActions.Invoking(() => MaterialRequirementRules.EnsureCanWorkOut(new SavedPlan { Name = "Monday" }))
-            .Should().Throw<BusinessRuleException>().WithMessage("Monday isn't a Production Schedule*");
+            .Should().Throw<BusinessRuleException>().WithMessage("Monday is not a Production Schedule*");
         FluentActions.Invoking(() => MaterialRequirementRules.EnsureCanWorkOut(new SavedPlan { Name = "Monday", ScheduleNumber = "PS-2026-0001" }))
             .Should().Throw<BusinessRuleException>().WithMessage("PS-2026-0001 has no production day*");
     }

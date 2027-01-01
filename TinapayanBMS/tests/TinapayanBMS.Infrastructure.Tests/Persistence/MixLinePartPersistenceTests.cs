@@ -137,7 +137,7 @@ public class MixLinePartPersistenceTests(DatabaseFixture fixture) : PersistenceT
     {
         var refused = () => CreateRepository().SetAsync(Dough, Sugar, [new(999, null)], "Dough: Sugar", Cancellation);
 
-        await refused.Should().ThrowAsync<BusinessRuleException>().WithMessage("That group is no longer there.*");
+        await refused.Should().ThrowAsync<BusinessRuleException>().WithMessage("That group no longer exists.*");
     }
 
     [Test]

@@ -45,10 +45,10 @@ public sealed class WarehouseRequisitions(IRequisitionRepository requisitions, I
     public async Task<string?> SendAsync(MaterialRequisition slip, CancellationToken cancellationToken)
     {
         var all = await requisitions.GetAllAsync(cancellationToken);
-        var kept = all.FirstOrDefault(r => r.Id == slip.Id) ?? throw new BusinessRuleException($"{RequisitionRules.NameOf(slip)} isn't here any more: it was taken back on another PC.");
+        var kept = all.FirstOrDefault(r => r.Id == slip.Id) ?? throw new BusinessRuleException($"{RequisitionRules.NameOf(slip)} no longer exists: it was taken back on another computer.");
         if (kept.ReplacedBy is not null)
         {
-            throw new BusinessRuleException($"Another requisition took the place of {RequisitionRules.NameOf(slip)}, so it isn't sent.");
+            throw new BusinessRuleException($"Another requisition took the place of {RequisitionRules.NameOf(slip)}, so it is not sent.");
         }
 
         try
@@ -116,7 +116,7 @@ public sealed class WarehouseRequisitions(IRequisitionRepository requisitions, I
                 if (RequisitionRules.StepOf(slip) == RequisitionStep.ToSend)
                 {
                     refused.Add(slip.SourceId);
-                    trouble += " It was taken back: issue it again once that's put right.";
+                    trouble += " It was taken back: issue it again once that is corrected.";
                 }
             }
         }
@@ -195,7 +195,7 @@ public sealed class WarehouseRequisitions(IRequisitionRepository requisitions, I
             }
             catch (BusinessRuleException ex)
             {
-                refusal = $"{RequisitionRules.NameOf(slip)}: MMS didn't take what was short. {ex.Message} Settle it with the warehouse.";
+                refusal = $"{RequisitionRules.NameOf(slip)}: MMS did not accept the shortage. {ex.Message} Settle it with the warehouse.";
             }
 
             await requisitions.MarkReturnSentAsync(id, Now, cancellationToken);

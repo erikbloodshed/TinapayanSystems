@@ -11,7 +11,7 @@ namespace TinapayanBMS.Presentation.Tests.Fixtures;
 /// </summary>
 public sealed class FailingDbContextFactory(IDbContextFactory<TinapayanBMSDbContext> inner) : IDbContextFactory<TinapayanBMSDbContext>
 {
-    public const string Message = "Simulated: the database didn't answer in time.";
+    public const string Message = "Simulated: the database did not answer in time.";
 
     private volatile bool _fail;
     private volatile TaskCompletionSource? _hold;

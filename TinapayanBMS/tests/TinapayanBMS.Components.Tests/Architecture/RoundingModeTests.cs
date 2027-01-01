@@ -9,7 +9,7 @@ namespace TinapayanBMS.Components.Tests.Architecture;
 /// Every rounding below the screens names its midpoint mode. Math.Round and decimal.Round take a half to the even digit
 /// unless told otherwise, where a number shown (N2) goes away from zero, so a call that leaves the mode out is a choice
 /// nobody made: one compared with what's shown says AwayFromZero, and one that feeds a typed or saved figure says ToEven,
-/// as the plan's batches, Production Results' Short % and a recipe's scaling always rounded (PLAN.md, Conventions). Read
+/// as the plan's batches, Production Results' Shortage % and a recipe's scaling always rounded (PLAN.md, Conventions). Read
 /// from each method's IL, lambdas and local functions included. As TinapayanRMS's.
 /// </summary>
 public class RoundingModeTests

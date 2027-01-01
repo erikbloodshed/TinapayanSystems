@@ -43,7 +43,7 @@ public class MaterialRequirementPersistenceTests(DatabaseFixture fixture) : Pers
         (made.Number, made.ScheduleNumber, made.ScheduleRevision, made.ProductionDay).Should().Be(("MRQ-2026-0001", plan.ScheduleNumber!, plan.Revision, Saturday));
         made.Lines.Select(l => (l.MaterialName, l.RequiredGrams, l.Kits)).Should().Equal(("Flour", 600m, "Dry"), ("Sugar", 400m, "Dry, Wet"));
         (await again.Should().ThrowAsync<BusinessRuleException>()).WithMessage($"MRQ-2026-0001 is {plan.ScheduleNumber}'s requirement for this revision already.");
-        (await notPlanner.Should().ThrowAsync<BusinessRuleException>()).WithMessage("Pia Santos isn't an active Production Planner*");
+        (await notPlanner.Should().ThrowAsync<BusinessRuleException>()).WithMessage("Pia Santos is not an active Production Planner*");
     }
 
     [Test]
@@ -68,7 +68,7 @@ public class MaterialRequirementPersistenceTests(DatabaseFixture fixture) : Pers
         counted.Lines.Select(MaterialRequirementRules.ShortfallOf).Should().Equal(7000m, null);
         counted.PreWeighCountedBy.Should().Be("Dana Go");
         await stale.Should().ThrowAsync<SavedSinceException>();
-        (await officer.Should().ThrowAsync<BusinessRuleException>()).WithMessage("Pia Santos isn't an active Dry or Wet Storekeeper*");
+        (await officer.Should().ThrowAsync<BusinessRuleException>()).WithMessage("Pia Santos is not an active Dry or Wet Storekeeper*");
         (await repository.GetAllAsync(Cancellation)).Single().Lines.Select(l => l.PreWeighCounted).Should().Equal(5000m, 400m);
     }
 
@@ -99,7 +99,7 @@ public class MaterialRequirementPersistenceTests(DatabaseFixture fixture) : Pers
 
         var refused = () => CreateRepository().CreateAsync(plain.Id, [new RequirementDraft(1, "Flour", 600m)], "Ana Reyes", Now, Cancellation);
 
-        (await refused.Should().ThrowAsync<BusinessRuleException>()).WithMessage("Monday isn't a Production Schedule*");
+        (await refused.Should().ThrowAsync<BusinessRuleException>()).WithMessage("Monday is not a Production Schedule*");
     }
 
     /// <summary>A schedule (PS-2026-0001) for Saturday from an accepted order, with the stock's place and people and Ana Reyes to plan.</summary>

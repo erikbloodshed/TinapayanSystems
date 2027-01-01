@@ -55,7 +55,7 @@ public sealed partial class SalesOrderForm
             "Kind",
             [.. CustomerText.Kinds.Select(k => k.Text)],
             0,
-            $"“{name}” isn't a customer yet. Add them? They get the next customer code, regular VAT, no withholding and cash "
+            $"“{name}” is not a customer yet. Add them? They get the next customer code, regular VAT, no withholding and cash "
                 + "terms: fill in their TIN, address and the rest under Customers."));
 
     private Task<Customer?> AddCustomerAsync(string name, ChoicePromptResult answer) =>

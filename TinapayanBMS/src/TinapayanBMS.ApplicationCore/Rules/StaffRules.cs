@@ -42,7 +42,7 @@ public static class StaffRules
 
         if (member.Roles == StaffRoles.None)
         {
-            throw new BusinessRuleException($"Tick at least one of {member.Name}'s roles.");
+            throw new BusinessRuleException($"Select at least one of {member.Name}'s roles.");
         }
     }
 
@@ -63,7 +63,7 @@ public static class StaffRules
         if (member is not { IsActive: true } || (member.Roles & role) == 0)
         {
             throw new BusinessRuleException(
-                $"{name.Trim()} isn't an active {roleName} in Settings → Staff, so can't sign for that. Give them the role there, or pick another.");
+                $"{name.Trim()} is not an active {roleName} in Settings → Staff, so cannot sign for that. Give them the role there, or select another.");
         }
     }
 

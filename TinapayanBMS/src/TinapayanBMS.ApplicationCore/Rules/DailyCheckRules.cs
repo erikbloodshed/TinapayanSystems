@@ -18,7 +18,7 @@ public static class DailyCheckRules
         check.ActionTaken = string.IsNullOrWhiteSpace(check.ActionTaken) ? null : check.ActionTaken.Trim();
         if (check.Equipment.Length == 0)
         {
-            throw new BusinessRuleException(check.Kind == DailyCheckKind.Scale ? "Say which scale was checked." : "Say which chiller was read.");
+            throw new BusinessRuleException(check.Kind == DailyCheckKind.Scale ? "Specify which scale was checked." : "Specify which chiller was read.");
         }
 
         if (check.Equipment.Length > DailyCheck.TextMaxLength || check.ActionTaken?.Length > DailyCheck.TextMaxLength)
@@ -34,8 +34,8 @@ public static class DailyCheckRules
         if (!check.IsWithin && check.ActionTaken is null)
         {
             throw new BusinessRuleException(check.Kind == DailyCheckKind.Scale
-                ? "Say what was done: the scale isn't used, another checked one is, and QA is told."
-                : "Say what was done: QA told, and the material labelled HOLD.");
+                ? "Specify what was done: the scale is not used, another checked one is, and QA is notified."
+                : "Specify what was done: QA notified, and the material labelled HOLD.");
         }
     }
 
@@ -44,7 +44,7 @@ public static class DailyCheckRules
     {
         if (review is not null)
         {
-            throw new BusinessRuleException($"{review.ReviewedBy} reviewed the day's checks already, so they're kept as they are.");
+            throw new BusinessRuleException($"{review.ReviewedBy} reviewed the day's checks already, so they are kept as they are.");
         }
     }
 }

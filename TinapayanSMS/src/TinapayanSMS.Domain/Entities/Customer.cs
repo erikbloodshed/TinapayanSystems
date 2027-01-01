@@ -17,7 +17,7 @@ public sealed class Customer
 
     public int Id { get; set; }
 
-    /// <summary>The shop's own short code, unique ignoring case: "C-0001", "JOLLY-MKT".</summary>
+    /// <summary>The business's own short code, unique ignoring case: "C-0001", "JOLLY-MKT".</summary>
     public string Code { get; set; } = string.Empty;
 
     /// <summary>The customer's name, or the business's registered name, unique ignoring case.</summary>

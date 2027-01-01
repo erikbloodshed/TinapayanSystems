@@ -11,9 +11,9 @@ using ILogger = Serilog.ILogger;
 namespace TinapayanSMS.Presentation.Settings;
 
 /// <summary>
-/// Settings' Printing page: the paper printouts are laid out for, which way up and the margins; the shop's heading (name,
+/// Settings' Printing page: the paper printouts are laid out for, which way up and the margins; the business's heading (name,
 /// address line, logo) and the note at each page's foot; and the type's size. Kept in the
-/// database (PrintSettings), for every computer the shop prints from; Save puts them in use at once (PrintPage).
+/// database (PrintSettings), for every computer the business prints from; Save puts them in use at once (PrintPage).
 /// </summary>
 public sealed class PrintingState : SettingsFormState
 {

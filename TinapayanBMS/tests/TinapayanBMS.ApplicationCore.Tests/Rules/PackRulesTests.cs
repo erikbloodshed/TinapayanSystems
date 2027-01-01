@@ -94,7 +94,7 @@ public class PackRulesTests
     {
         var refused = () => PackRules.DiscardReason(reason);
 
-        refused.Should().Throw<BusinessRuleException>().WithMessage("Say why the pack is being thrown away.");
+        refused.Should().Throw<BusinessRuleException>().WithMessage("Specify why the pack is being discarded.");
     }
 
     [Test]

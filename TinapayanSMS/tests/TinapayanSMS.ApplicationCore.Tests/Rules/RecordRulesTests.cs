@@ -51,11 +51,11 @@ public class RecordRulesTests
         yield return () => (c => c.Name = string.Empty, "The customer's name is required.");
         yield return () => (c => c.Code = new string('C', Domain.Entities.Customer.CodeMaxLength + 1), "The customer's code can be at most 20 characters.");
         yield return () => (c => c.Tin = new string('9', Domain.Entities.Customer.TinMaxLength + 1), "The TIN can be at most 20 characters.");
-        yield return () => (c => c.Email = "kainan at gmail", "kainan at gmail isn't an email address.");
+        yield return () => (c => c.Email = "kainan at gmail", "kainan at gmail is not an email address.");
         yield return () => (c => c.WithholdingTaxPercent = -1m, "The withholding tax must be from 0 to 15%.");
         yield return () => (c => c.WithholdingTaxPercent = 15.01m, "The withholding tax must be from 0 to 15%.");
         yield return () => (c => c.PaymentTermsDays = CustomerRules.MaxPaymentTermsDays + 1, "The payment terms must be from 0 to 365 days.");
-        yield return () => (c => c.CreditLimit = -0.01m, "The credit limit can't be below 0*");
+        yield return () => (c => c.CreditLimit = -0.01m, "The credit limit cannot be below 0*");
         yield return () => (c => c.ScPwdKind = ScPwdKind.Pwd, "A Senior Citizen or PWD customer needs their card's ID number.");
         yield return () => (c => c.Prices.Add(new CustomerPrice { ProductId = 2, Price = -1m }), "A customer's price must be from 0 to 10,000,000.");
         yield return () => (c => c.Prices.Add(new CustomerPrice { ProductId = 1, Price = 4m }), "A product can have one price for a customer*");

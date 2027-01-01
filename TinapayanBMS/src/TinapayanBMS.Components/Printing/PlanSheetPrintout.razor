@@ -10,7 +10,7 @@
         <header class="print-title">
             <h1>@Plan.Title</h1>
             <p class="print-muted">@Plan.Orders.Count @(Plan.Orders.Count == 1 ? "product" : "products") · Printed @Plan.PrintedAt.ToString("ddd d MMM yyyy, h:mm tt", CultureInfo.CurrentCulture) · Buffered costs</p>
-            <p class="print-small">Each mix is made in @(Plan.HalfBatches ? "half" : "whole") batches, shared by the products it's for. A made ingredient is bought as what it's made of.</p>
+            <p class="print-small">Each mix is made in @(Plan.HalfBatches ? "half" : "whole") batches, shared by the products it is for. A made ingredient is purchased as what it is made of.</p>
         </header>
 
         <section class="print-block">
@@ -25,7 +25,7 @@
                 </tbody>
                 <tfoot><tr class="print-total"><td>Total</td><td></td><td></td><td class="n">@Money(Plan.Money.Sales)</td><td class="n">@Money(Plan.Money.Profit)</td></tr></tfoot>
             </table>
-            <p class="print-small">Sales are with VAT. Profit is over each product's base cost, VAT out: a profit margin of @Plan.Money.MarginPercent.ToString("#,0.0", CultureInfo.CurrentCulture)%.</p>
+            <p class="print-small">Sales are VAT-inclusive. Profit is over each product's base cost, net of VAT: a profit margin of @Plan.Money.MarginPercent.ToString("#,0.0", CultureInfo.CurrentCulture)%.</p>
             @if (Plan.Money.Note is { } note)
             {
                 <p class="print-small">@note</p>
@@ -35,7 +35,7 @@
         <section class="print-block">
             <h2 class="print-section">Mixing Sheet</h2>
             <table class="print-table">
-                <thead><tr><th>Mix</th><th class="n">Batches</th><th class="n">A Batch (g)</th><th class="n">Weight (g)</th></tr></thead>
+                <thead><tr><th>Mix</th><th class="n">Batches</th><th class="n">Per Batch (g)</th><th class="n">Weight (g)</th></tr></thead>
                 <tbody>
                     @foreach (var mix in Plan.Mixes)
                     {
@@ -52,7 +52,7 @@
         <section class="print-block">
             <h2 class="print-section">Purchase Requisition</h2>
             <table class="print-table">
-                <thead><tr><th>Raw Material</th><th class="n">Needed</th><th class="n">Buy</th><th class="n">Cost</th><th class="n">Buy Cost</th></tr></thead>
+                <thead><tr><th>Raw Material</th><th class="n">Needed</th><th class="n">Purchase</th><th class="n">Cost</th><th class="n">Purchase Cost</th></tr></thead>
                 <tbody>
                     @foreach (var row in Plan.Sheet.Requisition)
                     {
@@ -61,7 +61,7 @@
                 </tbody>
                 <tfoot><tr class="print-total"><td>Total</td><td></td><td></td><td class="n">@Money(Plan.Sheet.TotalCost)</td><td class="n">@Money(Plan.Sheet.TotalBuyCost)</td></tr></tfoot>
             </table>
-            <p class="print-small">Cost is what's needed, at buffered costs. Buy Cost is what the whole units to buy cost, at their brands' prices.</p>
+            <p class="print-small">Cost is what is needed, at buffered costs. Purchase Cost is the cost of the whole units to purchase, at their brands' prices.</p>
             @foreach (var planNote in Plan.Sheet.Notes)
             {
                 <p class="print-small">@planNote</p>

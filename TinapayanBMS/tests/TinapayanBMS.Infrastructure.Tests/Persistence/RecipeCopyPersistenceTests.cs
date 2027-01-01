@@ -105,7 +105,7 @@ public class RecipeCopyPersistenceTests(DatabaseFixture fixture) : PersistenceTe
         tart.Should().Match<PlanSection>(s => s.SubAssemblyId == TartFilling && s.AuthoredField == UsageAuthoredField.WeightPerPiece && s.AuthoredValue == 50m);
         tart.Lines.Should().Equal((Custard, 1000m));
         tart.AddIns.Should().Equal((Water, 10m));
-        data.Products[EggTart].Sections.Single().LinkedName.Should().BeNull("it's the tart's own filling");
+        data.Products[EggTart].Sections.Single().LinkedName.Should().BeNull("it is the tart's own filling");
         data.Products[Pandesal].Sections.Single().LinkedName.Should().Be("Pandesal Dough");
         data.Boms[Custard].Should().Equal((Water, 300m), (Flour, 100m));
         data.Ingredients[Custard].Should().Be(new PlanIngredient(Custard, IngredientSource.Made, 5m, null, null));

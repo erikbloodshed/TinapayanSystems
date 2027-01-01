@@ -238,7 +238,7 @@ public class ProductionPlanRulesTests
         mix.Batches.Should().Be(2m);
         ProductionPlanRules.SparePieces(mix, 1).Should().Be(80m);
         ProductionPlanRules.SparePieces(mix, 2).Should().Be(40m);
-        ProductionPlanRules.SparePieces(mix, 3).Should().Be(0m, "the mix isn't for it");
+        ProductionPlanRules.SparePieces(mix, 3).Should().Be(0m, "the mix is not for it");
     }
 
     [Test]
@@ -319,7 +319,7 @@ public class ProductionPlanRulesTests
 
         UnitsFromSpare([(1, 40m), (2, 40m)], recipes, productId: 1).Should().Be(20);
         UnitsFromSpare([(1, 40m), (2, 40m)], recipes, productId: 2).Should().Be(20);
-        UnitsFromSpare([(1, 40m), (2, 40m)], recipes, productId: 3).Should().Be(0, "it isn't in the plan, so no mix is made for it");
+        UnitsFromSpare([(1, 40m), (2, 40m)], recipes, productId: 3).Should().Be(0, "it is not in the plan, so no mix is made for it");
     }
 
     private static int UnitsFromSpare(IReadOnlyList<(int, decimal)> orders, Dictionary<int, PlanRecipe> recipes, int productId) =>

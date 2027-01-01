@@ -65,7 +65,7 @@ public static class SavedBatchRules
     {
         if (StaleNote(stale, mixName) is { } note)
         {
-            throw new BusinessRuleException(note + " Untick it, then save.");
+            throw new BusinessRuleException(note + " Clear it, then save.");
         }
     }
 

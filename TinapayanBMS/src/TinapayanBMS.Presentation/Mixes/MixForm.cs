@@ -178,7 +178,7 @@ public sealed class MixForm : RecordScreenState<MixFormSnapshot>, IDisposable, I
 
     private MixLineRow? _selectedLine;
 
-    /// <summary>The part picked in the lines: what Move and Put Back Together act on.</summary>
+    /// <summary>The part picked in the lines: what Move and Recombine act on.</summary>
     public MixLineRow? SelectedLine
     {
         get => _selectedLine;

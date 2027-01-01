@@ -38,7 +38,7 @@ public class OrderCheckRulesTests
         var checks = OrderCheckRules.Check(order, Data());
 
         checks.Should().ContainSingle().Which.Outcome.Should().Be(CheckOutcome.Failed);
-        checks[0].Text.Should().StartWith("Old Bun isn't on the current product list.");
+        checks[0].Text.Should().StartWith("Old Bun is not on the current product list.");
     }
 
     [Test]
@@ -76,7 +76,7 @@ public class OrderCheckRulesTests
 
         var check = checks.Should().ContainSingle().Which;
         check.Outcome.Should().Be(CheckOutcome.Failed);
-        check.Text.Should().StartWith("Ube Roll: 210 on ").And.EndWith("over the 200 the shop can make in a day. 40 can still be accepted, or split the delivery.");
+        check.Text.Should().StartWith("Ube Roll: 210 on ").And.EndWith("over the 200 the business can make in a day. 40 can still be accepted, or split the delivery.");
     }
 
     [Test]
@@ -100,7 +100,7 @@ public class OrderCheckRulesTests
         check.Outcome.Should().Be(CheckOutcome.Warning);
         check.Text.Should().Be(
             "Cream Puff is high-risk: check it against QA's limits: at most 6 hours from production to the customer; held at 0–5 °C; "
-            + "chiller space 1 tray per 12; moved by chilled van. Refer it to QA if it's outside one.");
+            + "chiller space 1 tray per 12; moved by chilled van. Refer it to QA if it is outside one.");
         OrderCheckRules.FirstBlocking(checks).Should().BeNull();
     }
 

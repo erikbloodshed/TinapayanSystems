@@ -28,7 +28,7 @@ public sealed class SmsOrderClient(HttpClient http, IViewStateStore viewState) :
         return status.App == SmsStatus.AppName
             ? status
             : throw new SmsUnavailableException(
-                $"What answered at {SmsSettings.ReadFrom(viewState).Address} is {(string.IsNullOrWhiteSpace(status.App) ? "another app" : status.App)}, not TinapayanSMS's Sales Order API. Check the address in Settings: TinapayanSMS's is on port 5291.");
+                $"What answered at {SmsSettings.ReadFrom(viewState).Address} is {(string.IsNullOrWhiteSpace(status.App) ? "another application" : status.App)}, not TinapayanSMS's Sales Order API. Check the address in Settings: TinapayanSMS's is on port 5291.");
     }
 
     public Task<SmsOrder?> GetOrderAsync(string number, CancellationToken cancellationToken) =>
@@ -55,7 +55,7 @@ public sealed class SmsOrderClient(HttpClient http, IViewStateStore viewState) :
         if (!Uri.TryCreate(address.Trim().TrimEnd('/') + "/", UriKind.Absolute, out var baseUri) || baseUri.Scheme is not ("http" or "https"))
         {
             throw new BusinessRuleException(
-                $"\"{address}\" isn't a web address. In Settings, give TinapayanSMS's as http://, its PC's name or address, and :5291.");
+                $"\"{address}\" is not a web address. In Settings, give TinapayanSMS's as http://, its computer's name or address, and :5291.");
         }
 
         using var request = new HttpRequestMessage(HttpMethod.Get, new Uri(baseUri, "api/v1/" + path));
@@ -73,12 +73,12 @@ public sealed class SmsOrderClient(HttpClient http, IViewStateStore viewState) :
         }
         catch (OperationCanceledException ex) when (!cancellationToken.IsCancellationRequested)
         {
-            throw new SmsUnavailableException($"TinapayanSMS at {address} didn't answer in time. Try again.", ex);
+            throw new SmsUnavailableException($"TinapayanSMS at {address} did not answer in time. Try again.", ex);
         }
         catch (HttpRequestException ex)
         {
             throw new SmsUnavailableException(
-                $"Couldn't reach TinapayanSMS at {address}. Check that its Sales Order API is running on that PC, and the address in Settings.", ex);
+                $"Could not reach TinapayanSMS at {address}. Check that its Sales Order API is running on that computer, and the address in Settings.", ex);
         }
 
         using (response)
@@ -96,7 +96,7 @@ public sealed class SmsOrderClient(HttpClient http, IViewStateStore viewState) :
             if (response.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
             {
                 throw new SmsUnavailableException(
-                    "TinapayanSMS didn't accept this PC: check the Sales Order API key in Settings, and that one is set in its salesorderapi.json.");
+                    "TinapayanSMS did not accept this computer: check the Sales Order API key in Settings, and that one is set in its salesorderapi.json.");
             }
 
             if (!response.IsSuccessStatusCode)
@@ -111,7 +111,7 @@ public sealed class SmsOrderClient(HttpClient http, IViewStateStore viewState) :
             }
             catch (Exception ex) when (ex is JsonException or NotSupportedException)
             {
-                throw new SmsUnavailableException($"What answered at {address} isn't TinapayanSMS's Sales Order API. Check the address in Settings.", ex);
+                throw new SmsUnavailableException($"What answered at {address} is not TinapayanSMS's Sales Order API. Check the address in Settings.", ex);
             }
         }
     }

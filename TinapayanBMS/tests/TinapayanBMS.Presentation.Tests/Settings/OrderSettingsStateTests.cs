@@ -21,7 +21,7 @@ public class OrderSettingsStateTests(DatabaseFixture fixture) : PersistenceTestB
         await AddStoreAsync("Main Store");
         var state = await LoadedStateAsync();
 
-        state.AddStoreCommand.CanExecute().Should().BeFalse("there's no name yet");
+        state.AddStoreCommand.CanExecute().Should().BeFalse("there is no name yet");
         state.NewStoreName = " Branch 2 ";
         await state.AddStoreCommand.ExecuteAsync();
 

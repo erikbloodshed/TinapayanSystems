@@ -28,7 +28,7 @@ public static class MixLinePartRules
         var holds = fromGroupId == rest ? lineGrams - fixedParts.Values.Sum() : fixedParts.GetValueOrDefault(fromGroupId);
         if (holds <= 0m)
         {
-            throw new BusinessRuleException($"There's no {ingredient} in that group to move.");
+            throw new BusinessRuleException($"There is no {ingredient} in that group to move.");
         }
 
         var moving = grams ?? holds;

@@ -11,7 +11,7 @@ namespace TinapayanBMS.ApplicationCore.Planning;
 /// <param name="PlannedPieces">The pieces planned on the lines with a result.</param>
 /// <param name="MadePieces">The pieces made on those lines.</param>
 /// <param name="LeftoverPieces">The pieces left over unsold, of those made; lines without a left over count none.</param>
-/// <param name="WastagePercent">The Wastage % its products are priced with: the category's own, or the shop-wide one.</param>
+/// <param name="WastagePercent">The Wastage % its products are priced with: the category's own, or the business-wide one.</param>
 public sealed record ProductionResultRow(
     string Category,
     int Plans,

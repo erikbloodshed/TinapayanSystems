@@ -59,7 +59,7 @@ public sealed class PacksState : ScreenState, IRecordOpener, IDisposable
     [
         new(PackStatus.OnHand, "On hand"),
         new(PackStatus.Used, "Used"),
-        new(PackStatus.Discarded, "Thrown away"),
+        new(PackStatus.Discarded, "Discarded"),
         new(null, "All"),
     ];
 
@@ -303,9 +303,9 @@ public sealed class PacksState : ScreenState, IRecordOpener, IDisposable
         var numbers = string.Join(", ", changed.Select(c => $"#{c.Id}"));
         SuccessMessage = (status, wholeBatch) switch
         {
-            (PackStatus.Discarded, _) => $"{numbers} was thrown away. Undo puts it back.",
-            (_, true) => $"Batch {selected.Pack.BatchNumber} of {selected.MixName} was used: {numbers}. Undo puts {(changed.Count == 1 ? "it" : "them")} back.",
-            _ => $"{numbers} was used. Undo puts it back.",
+            (PackStatus.Discarded, _) => $"{numbers} was discarded. Undo restores it.",
+            (_, true) => $"Batch {selected.Pack.BatchNumber} of {selected.MixName} was used: {numbers}. Undo restores {(changed.Count == 1 ? "it" : "them")}.",
+            _ => $"{numbers} was used. Undo restores it.",
         };
     }
 

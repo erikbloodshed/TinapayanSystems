@@ -12,11 +12,11 @@ namespace TinapayanBMS.Infrastructure.Repositories;
 /// <summary>
 /// The Order Register. A save over a version saved since the form opened it is refused by PostgreSQL itself, as a group's
 /// is. An acceptance is checked again as it's written, under a lock every acceptance takes, so two PCs accepting orders
-/// for the same day can't together go over what the shop can make.
+/// for the same day can't together go over what the business can make.
 /// </summary>
 public sealed class ProductionOrderRepository(IDbContextFactory<TinapayanBMSDbContext> dbContextFactory) : IProductionOrderRepository
 {
-    private const string GoneText = "That order is no longer there. It may have been deleted on another PC.";
+    private const string GoneText = "That order no longer exists. It may have been deleted on another computer.";
 
     /// <summary>The advisory lock every acceptance takes for its transaction ("ACPT").</summary>
     private const long AcceptanceLock = 0x41435054;
@@ -98,7 +98,7 @@ public sealed class ProductionOrderRepository(IDbContextFactory<TinapayanBMSDbCo
             else if (EditableDiffers(saved, order))
             {
                 throw new BusinessRuleException(
-                    $"Order {saved.OrderNumber} is {OrderStatusRules.Describe(wasStatus)}, so its store, dates and products can't change. A change now is a new order: use Change.");
+                    $"Order {saved.OrderNumber} is {OrderStatusRules.Describe(wasStatus)}, so its store, dates and products cannot change. A change now is a new order: use Change.");
             }
         }
 

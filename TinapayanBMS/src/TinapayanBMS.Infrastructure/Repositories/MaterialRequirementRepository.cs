@@ -33,7 +33,7 @@ public sealed class MaterialRequirementRepository(IDbContextFactory<TinapayanBMS
     {
         await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
         var plan = await dbContext.SavedPlans.AsNoTracking().SingleOrDefaultAsync(p => p.Id == savedPlanId, cancellationToken)
-            ?? throw new BusinessRuleException("That plan is no longer there. It may have been deleted on another PC.");
+            ?? throw new BusinessRuleException("That plan no longer exists. It may have been deleted on another computer.");
         MaterialRequirementRules.EnsureCanWorkOut(plan);
         StaffRules.EnsureSigns(await dbContext.Staff.AsNoTracking().ToListAsync(cancellationToken), computedBy, StaffRoles.ProductionPlanner, "worked it out");
         if (drafts.Count == 0)
@@ -70,7 +70,7 @@ public sealed class MaterialRequirementRepository(IDbContextFactory<TinapayanBMS
     {
         await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
         var requirement = await dbContext.MaterialRequirements.Include(r => r.Lines).SingleOrDefaultAsync(r => r.Id == id, cancellationToken)
-            ?? throw new BusinessRuleException("That Material Requirement is no longer there.");
+            ?? throw new BusinessRuleException("That Material Requirement no longer exists.");
         dbContext.Entry(requirement).Property(r => r.Version).OriginalValue = version;
         MaterialRequirementRules.EnsureCounted(requirement, counts);
         StaffRules.EnsureSigns(
@@ -104,7 +104,7 @@ public sealed class MaterialRequirementRepository(IDbContextFactory<TinapayanBMS
     {
         await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
         var requirement = await dbContext.MaterialRequirements.Include(r => r.Lines).SingleOrDefaultAsync(r => r.Id == id, cancellationToken)
-            ?? throw new BusinessRuleException("That Material Requirement is no longer there.");
+            ?? throw new BusinessRuleException("That Material Requirement no longer exists.");
         MaterialRequirementRules.TakeWarehouse(requirement, stock, at);
         try
         {

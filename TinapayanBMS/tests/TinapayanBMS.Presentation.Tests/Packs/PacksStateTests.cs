@@ -73,7 +73,7 @@ public class PacksStateTests(DatabaseFixture fixture) : PersistenceTestBase(fixt
         await PickAsync(screen, wet);
         await screen.UseCommand.ExecuteAsync();
 
-        screen.SuccessMessage.Should().Be($"#{wet.Id} was used. Undo puts it back.");
+        screen.SuccessMessage.Should().Be($"#{wet.Id} was used. Undo restores it.");
         screen.Packs.Should().NotContain(p => p.Id == wet.Id);
         screen.Sections[0].Title.Should().Be("Pandesal Dough · ½ batch complete · 3 packs");
         (await Repository().GetAsync(PackStatus.Used, Cancellation)).Single().Should().Match<Pack>(p => p.Id == wet.Id && p.ClosedAt == _clock.Now);
@@ -95,7 +95,7 @@ public class PacksStateTests(DatabaseFixture fixture) : PersistenceTestBase(fixt
         await PickAsync(screen, main);
         await screen.UseBatchCommand.ExecuteAsync();
 
-        screen.SuccessMessage.Should().Be($"Batch 1 of Pandesal Dough was used: #{main.Id}, #{wet.Id}. Undo puts them back.");
+        screen.SuccessMessage.Should().Be($"Batch 1 of Pandesal Dough was used: #{main.Id}, #{wet.Id}. Undo restores them.");
         (await Repository().GetAsync(PackStatus.Used, Cancellation)).Select(p => p.Id).Should().BeEquivalentTo([main.Id, wet.Id]);
         screen.Packs.Should().HaveCount(3);
 
@@ -113,16 +113,16 @@ public class PacksStateTests(DatabaseFixture fixture) : PersistenceTestBase(fixt
 
         await PickAsync(screen, filling);
         await screen.DiscardCommand.ExecuteAsync();
-        screen.ErrorMessage.Should().Be("Say why the pack is being thrown away.");
+        screen.ErrorMessage.Should().Be("Specify why the pack is being discarded.");
         screen.DiscardReason = "  dropped ";
         await screen.DiscardCommand.ExecuteAsync();
-        screen.SuccessMessage.Should().Be($"#{filling.Id} was thrown away. Undo puts it back.");
+        screen.SuccessMessage.Should().Be($"#{filling.Id} was discarded. Undo restores it.");
         screen.DiscardReason.Should().BeEmpty();
 
         screen.ShowStatus(screen.Statuses.Single(s => s.Status == PackStatus.Discarded));
         await Settle.UntilAsync(screen, () => screen.Packs.Count == 1);
         var thrown = screen.Packs.Single();
-        thrown.StatusText.Should().EndWith(": dropped").And.StartWith("Thrown away ");
+        thrown.StatusText.Should().EndWith(": dropped").And.StartWith("Discarded ");
         await PickAsync(screen, thrown);
         await screen.PutBackCommand.ExecuteAsync();
 
@@ -146,7 +146,7 @@ public class PacksStateTests(DatabaseFixture fixture) : PersistenceTestBase(fixt
 
         screen.ErrorMessage.Should().Be(PackRepository.ChangedElsewhereText);
         (await Repository().GetAsync(PackStatus.Used, Cancellation)).Single().DiscardReason.Should().BeNull();
-        screen.Packs.Should().NotContain(p => p.Id == filling.Id, "the list is read again, so it shows the other PC's change");
+        screen.Packs.Should().NotContain(p => p.Id == filling.Id, "the list is read again, so it shows the other computer's change");
     });
 
     [Test]

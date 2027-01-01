@@ -80,7 +80,7 @@ public class CustomersStateTests(DatabaseFixture fixture) : PersistenceTestBase(
 
         await form.SaveCommand.ExecuteAsync();
 
-        form.ErrorMessage.Should().StartWith("There's a customer named Kainan sa Kanto");
+        form.ErrorMessage.Should().StartWith("There is a customer named Kainan sa Kanto");
         (form.EditingId, form.Name, form.HasUnsavedChanges).Should().Be((0, "Kainan sa Kanto", true));
     });
 

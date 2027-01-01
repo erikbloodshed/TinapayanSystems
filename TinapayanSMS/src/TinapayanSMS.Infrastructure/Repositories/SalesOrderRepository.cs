@@ -15,7 +15,7 @@ namespace TinapayanSMS.Infrastructure.Repositories;
 /// </summary>
 public sealed class SalesOrderRepository(IDbContextFactory<TinapayanSMSDbContext> dbContextFactory, TimeProvider clock) : ISalesOrderRepository
 {
-    private const string GoneText = "That order is no longer there. It may have been deleted on another PC.";
+    private const string GoneText = "That order no longer exists. It may have been deleted on another computer.";
 
     public async Task<IReadOnlyList<SalesOrderSummary>> GetSummariesAsync(CancellationToken cancellationToken)
     {
@@ -121,7 +121,7 @@ public sealed class SalesOrderRepository(IDbContextFactory<TinapayanSMSDbContext
             else if (EditableDiffers(saved, order))
             {
                 throw new BusinessRuleException(
-                    $"Order {saved.Number} is {SalesOrderStatusRules.Describe(was)}, so its customer, dates, products and figures can't change. "
+                    $"Order {saved.Number} is {SalesOrderStatusRules.Describe(was)}, so its customer, dates, products and figures cannot change. "
                     + "A change now is a new order: cancel this one, then make another.");
             }
         }
@@ -194,7 +194,7 @@ public sealed class SalesOrderRepository(IDbContextFactory<TinapayanSMSDbContext
     private static async Task TakeCustomerAsync(TinapayanSMSDbContext dbContext, SalesOrder order, CancellationToken cancellationToken)
     {
         var customer = await dbContext.Customers.AsNoTracking().SingleOrDefaultAsync(c => c.Id == order.CustomerId, cancellationToken)
-            ?? throw new BusinessRuleException("The order's customer is no longer there: it may have been deleted on another PC. Select the customer again.");
+            ?? throw new BusinessRuleException("The order's customer no longer exists: it may have been deleted on another computer. Select the customer again.");
         order.CustomerName = customer.Name;
         order.CustomerTin = customer.Tin;
         order.CustomerAddress = customer.Address;
@@ -287,7 +287,7 @@ public sealed class SalesOrderRepository(IDbContextFactory<TinapayanSMSDbContext
         return order;
     }
 
-    /// <summary>The shop's local time to the second, as every time is kept.</summary>
+    /// <summary>The business's local time to the second, as every time is kept.</summary>
     private DateTime Now()
     {
         var now = clock.GetLocalNow().DateTime;
@@ -295,7 +295,7 @@ public sealed class SalesOrderRepository(IDbContextFactory<TinapayanSMSDbContext
     }
 
     /// <summary>
-    /// The shop's local time to the microsecond, PostgreSQL's own precision, so a time read back compares equal to the one
+    /// The business's local time to the microsecond, PostgreSQL's own precision, so a time read back compares equal to the one
     /// written: when an order was last saved, which the Sales Order API's clients ask for changes after.
     /// </summary>
     private DateTime ChangeStamp()

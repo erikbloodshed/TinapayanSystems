@@ -109,7 +109,7 @@ public class WorksheetRulesTests
     {
         var refused = () => WorksheetRules.SessionFor([], Divider, Groups, Weighed, PrepSource.Mixes, "Picked", null);
 
-        refused.Should().Throw<BusinessRuleException>().WithMessage("There's nothing to record*");
+        refused.Should().Throw<BusinessRuleException>().WithMessage("There is nothing to record*");
     }
 
     [Test]

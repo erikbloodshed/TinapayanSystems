@@ -111,7 +111,7 @@ public sealed class DatabaseUpdaterTests(DatabaseFixture fixture) : IAsyncDispos
         var update = await CreateUpdater().UpdateAsync(_ => told++, Cancellation);
 
         update.Should().Be(new DatabaseUpdate(0, null, Created: false));
-        told.Should().Be(0, "nothing was applied, so the panel never says it's updating");
+        told.Should().Be(0, "nothing was applied, so the panel never says it is updating");
         _backups.List().Should().BeEmpty();
     }
 
@@ -119,7 +119,7 @@ public sealed class DatabaseUpdaterTests(DatabaseFixture fixture) : IAsyncDispos
     public async Task A_database_behind_is_backed_up_then_brought_up_to_date_with_its_data_kept()
     {
         var migrations = await MigrationsAsync();
-        Skip.When(migrations.Length < 2, "There's only one migration so far, so no earlier version of the database.");
+        Skip.When(migrations.Length < 2, "There is only one migration so far, so no earlier version of the database.");
         await TakeBackOneMigrationAsync();
         await AddPlanAsync("Breads");
         int? told = null;
@@ -156,7 +156,7 @@ public sealed class DatabaseUpdaterTests(DatabaseFixture fixture) : IAsyncDispos
     public async Task The_backup_before_an_update_is_of_the_database_as_it_was_and_restores_it()
     {
         var migrations = await MigrationsAsync();
-        Skip.When(migrations.Length < 2, "There's only one migration so far, so no earlier version of the database.");
+        Skip.When(migrations.Length < 2, "There is only one migration so far, so no earlier version of the database.");
         await TakeBackOneMigrationAsync();
 
         var update = await CreateUpdater().UpdateAsync(null, Cancellation);
@@ -171,7 +171,7 @@ public sealed class DatabaseUpdaterTests(DatabaseFixture fixture) : IAsyncDispos
     public async Task A_backup_that_cant_be_taken_stops_the_update_with_nothing_applied()
     {
         var migrations = await MigrationsAsync();
-        Skip.When(migrations.Length < 2, "There's only one migration so far, so no earlier version of the database.");
+        Skip.When(migrations.Length < 2, "There is only one migration so far, so no earlier version of the database.");
         await TakeBackOneMigrationAsync();
         // pg_dump with no password to be had, as another Windows user or a lost pgpass.conf comes to.
         var noPassword = new NpgsqlConnectionStringBuilder(_database.ConnectionString) { Passfile = Path.Combine(_folder, "no such file.conf") };
@@ -224,7 +224,7 @@ public sealed class DatabaseUpdaterTests(DatabaseFixture fixture) : IAsyncDispos
         update.Backup!.Kind.Should().Be(BackupKind.BeforeUpdate);
         (await PlanNamesAsync()).Should().Equal("Breads");
         await ExecuteAsync("CREATE TABLE public.left_out (id integer)");
-        (await CreateUpdater().UpdateAsync(null, Cancellation)).Applied.Should().Be(0, "it's done once");
+        (await CreateUpdater().UpdateAsync(null, Cancellation)).Applied.Should().Be(0, "it is done once");
         await _backups.RestoreAsync(update.Backup, Cancellation);
         (await PlanNamesAsync()).Should().Equal(["Breads"], "the backup from before is a way back to the data");
     }

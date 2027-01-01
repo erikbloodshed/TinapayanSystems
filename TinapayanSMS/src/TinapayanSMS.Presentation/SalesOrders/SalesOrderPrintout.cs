@@ -17,8 +17,8 @@ public sealed record PrintedFigure(string Label, decimal Amount, bool IsTotal = 
 /// <param name="PrintedAt">When it's printed.</param>
 public sealed record SalesOrderPrintout(SalesOrder Order, DateTime PrintedAt)
 {
-    /// <summary>At the foot of both: the shop's own registered forms are the official ones.</summary>
-    public const string NotOfficialText = "This isn't an official receipt or invoice.";
+    /// <summary>At the foot of both: the business's own registered forms are the official ones.</summary>
+    public const string NotOfficialText = "This is not an official receipt or invoice.";
 
     public string Number => Order.Number ?? SalesOrderText.Draft;
 

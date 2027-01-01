@@ -51,7 +51,7 @@ public static class StockRules
             throw new BusinessRuleException($"Give the lot's number as its label shows it, at most {StockMovement.LotMaxLength} characters, so it can be traced.");
         }
 
-        return expiry >= today ? tidy : throw new BusinessRuleException($"Lot {tidy} expired on {ExpiryText(expiry)}: throw it away, rather than count it in.");
+        return expiry >= today ? tidy : throw new BusinessRuleException($"Lot {tidy} expired on {ExpiryText(expiry)}: discard it; do not count it in.");
     }
 
     /// <summary>A loss before it's posted (section 7): grams above 0, its reason, and QA's initials besides the custodian's.</summary>
@@ -65,7 +65,7 @@ public static class StockRules
         var reason = loss.Reason.Trim();
         if (reason.Length == 0)
         {
-            throw new BusinessRuleException("Say why it was lost: spilled, damaged, thrown away, and how.");
+            throw new BusinessRuleException("Specify why it was lost: spilled, damaged, discarded, and how.");
         }
 
         if (reason.Length > StockMovement.TextMaxLength)
@@ -75,7 +75,7 @@ public static class StockRules
 
         if (string.Equals(loss.By.Trim(), loss.ConfirmedBy.Trim(), StringComparison.OrdinalIgnoreCase))
         {
-            throw new BusinessRuleException("QA initials a loss, not whoever posts it: pick someone else to confirm it.");
+            throw new BusinessRuleException("QA initials a loss, not the person who posts it: select another person to confirm it.");
         }
 
         return loss with { Reason = reason, By = loss.By.Trim(), ConfirmedBy = loss.ConfirmedBy.Trim(), Lot = loss.Lot.Trim() };
@@ -87,7 +87,7 @@ public static class StockRules
         if (grams > balance)
         {
             throw new BusinessRuleException(
-                $"{location}'s card has {Grams(Math.Max(balance, 0m))} of {material}, lot {lot}, so {Grams(grams)} can't be taken from it. "
+                $"{location}'s card has {Grams(Math.Max(balance, 0m))} of {material}, lot {lot}, so {Grams(grams)} cannot be taken from it. "
                 + "If the shelf has more than the card, raise a Stock Adjustment Request for the difference.");
         }
     }

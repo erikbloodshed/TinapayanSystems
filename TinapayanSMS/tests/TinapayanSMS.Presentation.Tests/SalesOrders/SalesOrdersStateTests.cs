@@ -107,7 +107,7 @@ public class SalesOrdersStateTests(DatabaseFixture fixture) : PersistenceTestBas
         (form.ScPwdKind, form.ScPwdName, form.ScPwdIdNumber).Should().Be((ScPwdKind.SeniorCitizen, "Nena Cruz", "SC-12345"));
         await form.SaveCommand.ExecuteAsync();
         form.ErrorMessage.Should().BeNull();
-        (form.TabTitle, form.SuccessMessage).Should().Be(("Draft for Nena Cruz", "The draft for Nena Cruz was saved."), "a draft takes its number only as it's confirmed");
+        (form.TabTitle, form.SuccessMessage).Should().Be(("Draft for Nena Cruz", "The draft for Nena Cruz was saved."), "a draft takes its number only as it is confirmed");
         form.Totals.VatExemptSales.Should().Be(50m);
     });
 
@@ -216,7 +216,7 @@ public class SalesOrdersStateTests(DatabaseFixture fixture) : PersistenceTestBas
         var asked = new List<SalesOrderPrintout>();
         using var printing = view.PrintRequests.Subscribe(asked.Add);
         var form = view.Form!;
-        view.PrintCommand.CanExecute().Should().BeFalse("a new order isn't saved yet");
+        view.PrintCommand.CanExecute().Should().BeFalse("a new order is not saved yet");
         form.PickCustomer(view.CustomerOf(shop.Business.Id));
         await AddAsync(form, shop.Pandesal, 100m);
         await form.ConfirmCommand.ExecuteAsync();
@@ -227,7 +227,7 @@ public class SalesOrdersStateTests(DatabaseFixture fixture) : PersistenceTestBas
         await form.SaveCommand.ExecuteAsync();
         await form.PrintCommand.ExecuteAsync();
 
-        withChanges.Should().BeFalse("what's typed isn't on the order yet");
+        withChanges.Should().BeFalse("what is typed is not on the order yet");
         asked.Select(p => (p.Number, p.HasSlip, p.Order.Notes, p.PrintedAt)).Should().Equal(("SO-2026-0001", true, null, Now), ("SO-2026-0001", true, "Ring twice", Now));
         asked[1].Order.Totals.AmountDue.Should().Be(445.98m);
         asked[1].Order.Lines.Single().Amount.Should().Be(450m);

@@ -93,12 +93,12 @@ public static class RequisitionRules
     {
         if (plan.ApprovedAt is null)
         {
-            throw new BusinessRuleException($"{plan.ScheduleNumber ?? plan.Name} isn't approved: nothing is transferred before the Production Supervisor approves the schedule.");
+            throw new BusinessRuleException($"{plan.ScheduleNumber ?? plan.Name} is not approved: nothing is transferred before the Production Supervisor approves the schedule.");
         }
 
         if (requirement is null)
         {
-            throw new BusinessRuleException($"{plan.ScheduleNumber} has no Material Requirement for revision {plan.Revision}: work it out on Requirements first.");
+            throw new BusinessRuleException($"{plan.ScheduleNumber} has no Material Requirement for revision {plan.Revision}: calculate it on Requirements first.");
         }
     }
 
@@ -154,7 +154,7 @@ public static class RequisitionRules
     {
         if (counts.Keys.Except(releases.Select(r => r.Id)).Any())
         {
-            throw new BusinessRuleException("Some of it was counted in already, on another PC or screen. Refresh, then count in what's left.");
+            throw new BusinessRuleException("Some of it was counted in already, on another computer or screen. Refresh, then count in what is left.");
         }
 
         foreach (var release in releases)
@@ -167,7 +167,7 @@ public static class RequisitionRules
             if (counted < 0m || counted > release.ReleasedGrams)
             {
                 throw new BusinessRuleException(
-                    $"{release.MaterialName}'s lot {release.Lot}: count in between 0 and the {StockRules.Grams(release.ReleasedGrams)} released. More than that is settled with the P&W Officer before it's signed for.");
+                    $"{release.MaterialName}'s lot {release.Lot}: count in between 0 and the {StockRules.Grams(release.ReleasedGrams)} released. More than that is settled with the P&W Officer before it is signed for.");
             }
         }
     }

@@ -35,7 +35,7 @@ public class StaffPersistenceTests(DatabaseFixture fixture) : PersistenceTestBas
 
         var refused = () => Staff().SaveAsync(new StaffMember { Name = "ben cruz", Roles = StaffRoles.LineLead }, Cancellation);
 
-        (await refused.Should().ThrowAsync<BusinessRuleException>()).WithMessage("There's a member of staff called ben cruz already.");
+        (await refused.Should().ThrowAsync<BusinessRuleException>()).WithMessage("There is a member of staff called ben cruz already.");
     }
 
     [Test]
@@ -67,6 +67,6 @@ public class StaffPersistenceTests(DatabaseFixture fixture) : PersistenceTestBas
 
         var byQa = () => plans.ApproveAsync(plan.Id, plan.Version, "Carla Diaz", new DateTime(2026, 11, 30, 10, 0, 0), Cancellation);
 
-        (await byQa.Should().ThrowAsync<BusinessRuleException>()).WithMessage("Carla Diaz isn't an active Production Supervisor in Settings → Staff*");
+        (await byQa.Should().ThrowAsync<BusinessRuleException>()).WithMessage("Carla Diaz is not an active Production Supervisor in Settings → Staff*");
     }
 }

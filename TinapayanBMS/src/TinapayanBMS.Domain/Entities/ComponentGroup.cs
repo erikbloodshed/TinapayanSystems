@@ -2,7 +2,7 @@ namespace TinapayanBMS.Domain.Entities;
 
 /// <summary>
 /// A component group a mix's ingredients are weighed out into, each group its own pack: Main (flour, water, yeast), Dry,
-/// Wet, or any the shop adds. Main, Dry and Wet are seeded; all three can be renamed or deleted.
+/// Wet, or any the business adds. Main, Dry and Wet are seeded; all three can be renamed or deleted.
 /// </summary>
 public sealed class ComponentGroup
 {

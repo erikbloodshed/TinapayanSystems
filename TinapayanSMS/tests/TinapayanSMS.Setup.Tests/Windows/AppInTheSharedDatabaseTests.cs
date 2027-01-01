@@ -8,7 +8,7 @@ using TinapayanSMS.Infrastructure.Services;
 
 namespace TinapayanSMS.Setup.Tests.Windows;
 
-/// <summary>TinapayanSMS itself in the database the shop's apps share (AppInTheSharedDatabase), as its setup says it is.</summary>
+/// <summary>TinapayanSMS itself in the database the business's apps share (AppInTheSharedDatabase), as its setup says it is.</summary>
 [InheritsTests]
 [NotInParallel("SetupDatabase")]
 [ClassDataSource<ScratchPostgres>(Shared = SharedType.PerClass)]

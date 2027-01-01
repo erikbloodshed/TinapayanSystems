@@ -49,7 +49,7 @@
         <section class="print-block">
             <h2 class="print-section">Mixes, in Whole Batches</h2>
             <table class="print-table">
-                <thead><tr><th>Mix</th><th>For</th><th class="n">Batches</th><th>Extra Output</th><th>Allergens</th></tr></thead>
+                <thead><tr><th>Mix</th><th>For</th><th class="n">Batches</th><th>Excess Output</th><th>Allergens</th></tr></thead>
                 <tbody>
                     @foreach (var mix in Schedule.Mixes)
                     {
@@ -57,7 +57,7 @@
                     }
                 </tbody>
             </table>
-            <p class="print-small">The extra output is what rounding up to whole batches makes on top of the orders: tell the Main Store what will be available. The mixes with no allergen come first, and are made first.</p>
+            <p class="print-small">The excess output is what rounding up to whole batches makes on top of the orders: notify the Main Store of what will be available. The mixes with no allergen come first, and are made first.</p>
         </section>
 
         <section class="print-block print-signatures">

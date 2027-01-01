@@ -44,7 +44,7 @@ public class RequirementsStateTests(DatabaseFixture fixture) : PersistenceTestBa
         state.ComputedBy = "Ana Reyes";
         await state.WorkOutCommand.ExecuteAsync();
 
-        state.SuccessMessage.Should().StartWith("MRQ-2026-0001 was worked out").And.EndWith("The warehouse's stock wasn't read: MMS Server is off.");
+        state.SuccessMessage.Should().StartWith("MRQ-2026-0001 was calculated").And.EndWith("The warehouse's stock was not read: MMS Server is off.");
         state.SchedulesToWorkOut.Should().BeEmpty("its revision has its requirement");
         state.Lines.Select(l => (l.Line.MaterialName, l.RequiredText)).Should().Equal(("Flour", "600"), ("Water", "400"));
         RequirementsState.StatusText(state.Selected!).Should().Be("To count");

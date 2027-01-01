@@ -58,7 +58,7 @@ public class OrdersStateTests(DatabaseFixture fixture) : PersistenceTestBase(fix
         form.Checks.Should().ContainSingle().Which.Text.Should().StartWith("Pandesal needs at least 48 hours of notice.");
         await form.AcceptCommand.ExecuteAsync();
 
-        form.ErrorMessage.Should().StartWith("It can't be accepted as ordered. Pandesal needs at least 48 hours of notice.");
+        form.ErrorMessage.Should().StartWith("It cannot be accepted as ordered. Pandesal needs at least 48 hours of notice.");
         form.Status.Should().Be(OrderStatus.Received);
 
         form.NeededOn = Saturday;
@@ -112,7 +112,7 @@ public class OrdersStateTests(DatabaseFixture fixture) : PersistenceTestBase(fix
 
         (form.Status, form.StatusText, form.StatusTone).Should().Be((OrderStatus.AwaitingAnswer, "Awaiting answer", FormTone.Partial));
         form.StatusDetail.Should().Be("Offered: 300 on Saturday, 200 on Sunday");
-        form.AcceptCommand.CanExecute().Should().BeFalse("the customer hasn't answered");
+        form.AcceptCommand.CanExecute().Should().BeFalse("the customer has not answered");
 
         await form.CustomerAgreesCommand.ExecuteAsync();
         form.Status.Should().Be(OrderStatus.Received);
@@ -187,7 +187,7 @@ public class OrdersStateTests(DatabaseFixture fixture) : PersistenceTestBase(fix
         var form = await SavedOrderAsync(view, "SO-7", (Pandesal, 40m));
         var repository = new ProductionOrderRepository(CreateDbContextFactory());
         var other = await repository.GetAsync(form.EditingId, Cancellation);
-        other!.Notes = "From the other PC";
+        other!.Notes = "From the other computer";
         await repository.SaveAsync(other, Cancellation);
 
         form.Notes = "Mine";

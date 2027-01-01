@@ -62,8 +62,8 @@ public class SchedulePersistenceTests(DatabaseFixture fixture) : PersistenceTest
         var twice = () => Plans().SaveAsync(Plan(accepted), Cancellation);
         var unaccepted = () => Plans().SaveAsync(Plan(received), Cancellation);
 
-        (await twice.Should().ThrowAsync<BusinessRuleException>()).WithMessage("Order SO-1 is on the plan Saturday already, so it isn't made twice.");
-        (await unaccepted.Should().ThrowAsync<BusinessRuleException>()).WithMessage("Order SO-2 isn't accepted*");
+        (await twice.Should().ThrowAsync<BusinessRuleException>()).WithMessage("Order SO-1 is on the plan Saturday already, so it is not made twice.");
+        (await unaccepted.Should().ThrowAsync<BusinessRuleException>()).WithMessage("Order SO-2 is not accepted*");
     }
 
     [Test]
@@ -81,8 +81,8 @@ public class SchedulePersistenceTests(DatabaseFixture fixture) : PersistenceTest
         var deleted = () => Plans().DeleteAsync(results.Id, results.Version, Cancellation);
 
         (approved.ApprovedBy, approved.ApprovedAt).Should().Be(("Ben Cruz", Now));
-        (await changed.Should().ThrowAsync<BusinessRuleException>()).WithMessage("PS-2026-0001 is approved, so what it makes can't change*");
-        (await deleted.Should().ThrowAsync<BusinessRuleException>()).WithMessage("PS-2026-0001 is approved: revise it before it's deleted.");
+        (await changed.Should().ThrowAsync<BusinessRuleException>()).WithMessage("PS-2026-0001 is approved, so what it makes cannot change*");
+        (await deleted.Should().ThrowAsync<BusinessRuleException>()).WithMessage("PS-2026-0001 is approved: revise it before it is deleted.");
 
         var current = (await Plans().GetAllAsync(Cancellation)).Single();
         var revised = await Plans().ReviseAsync(current.Id, current.Version, Now, Cancellation);
@@ -99,7 +99,7 @@ public class SchedulePersistenceTests(DatabaseFixture fixture) : PersistenceTest
         await AddShopStaffAsync();
         var plan = await Plans().SaveAsync(Plan(await AcceptedAsync(store.Id, "SO-1", Saturday)), Cancellation);
         var opened = plan.Version;
-        plan.Name = "Saved on another PC";
+        plan.Name = "Saved on another computer";
         await Plans().SaveAsync(plan, Cancellation);
 
         var self = () => Plans().ApproveAsync(plan.Id, plan.Version, "ana reyes", Now, Cancellation);

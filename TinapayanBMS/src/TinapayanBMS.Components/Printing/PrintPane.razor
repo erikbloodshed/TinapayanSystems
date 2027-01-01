@@ -61,7 +61,7 @@
         catch (Exception exception)
         {
             Logger.Warning(exception, "The print preview's Export to PDF failed");
-            Notices.ShowError($"The PDF wasn't saved: {exception.Message}");
+            Notices.ShowError($"The PDF was not saved: {exception.Message}");
         }
         finally
         {

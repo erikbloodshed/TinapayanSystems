@@ -114,7 +114,7 @@ public static class PackRules
         var trimmed = reason?.Trim();
         if (string.IsNullOrEmpty(trimmed))
         {
-            throw new BusinessRuleException("Say why the pack is being thrown away.");
+            throw new BusinessRuleException("Specify why the pack is being discarded.");
         }
 
         return trimmed.Length <= Pack.DiscardReasonMaxLength

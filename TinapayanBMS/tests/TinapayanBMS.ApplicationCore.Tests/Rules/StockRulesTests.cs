@@ -26,7 +26,7 @@ public class StockRulesTests
 
         StockRules.TidyLoss(loss).Should().Be(loss with { Lot = "GM-1", Reason = "Spilled" });
         FluentActions.Invoking(() => StockRules.TidyLoss(loss with { Grams = 0m })).Should().Throw<BusinessRuleException>().WithMessage("Give the grams lost*");
-        FluentActions.Invoking(() => StockRules.TidyLoss(loss with { Reason = " " })).Should().Throw<BusinessRuleException>().WithMessage("Say why it was lost*");
+        FluentActions.Invoking(() => StockRules.TidyLoss(loss with { Reason = " " })).Should().Throw<BusinessRuleException>().WithMessage("Specify why it was lost*");
         FluentActions.Invoking(() => StockRules.TidyLoss(loss with { ConfirmedBy = "pia santos" })).Should().Throw<BusinessRuleException>().WithMessage("QA initials a loss*");
     }
 
@@ -36,7 +36,7 @@ public class StockRulesTests
         StockRules.EnsureCanTake(1000m, 1000m, "Flour", "GM-1", "Pre-weigh");
 
         FluentActions.Invoking(() => StockRules.EnsureCanTake(1000m, 1000.5m, "Flour", "GM-1", "Pre-weigh"))
-            .Should().Throw<BusinessRuleException>().WithMessage("Pre-weigh's card has 1,000 g of Flour, lot GM-1, so 1,000.5 g can't be taken from it.*");
+            .Should().Throw<BusinessRuleException>().WithMessage("Pre-weigh's card has 1,000 g of Flour, lot GM-1, so 1,000.5 g cannot be taken from it.*");
     }
 
     [Test]

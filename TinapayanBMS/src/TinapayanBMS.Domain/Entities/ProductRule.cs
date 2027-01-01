@@ -2,7 +2,7 @@ namespace TinapayanBMS.Domain.Entities;
 
 /// <summary>
 /// What Production asks of an order for one of TinapayanRMS's products (SOP-PRD-001, steps 2 and 3): the minimum notice
-/// the Production Planner publishes, how much the shop can make in a day, and, for a product on QA's High-Risk Product
+/// the Production Planner publishes, how much the business can make in a day, and, for a product on QA's High-Risk Product
 /// List, QA's limits and the storage and consume-by instruction the customer is given. A product with no rule is checked
 /// only for being on the current product list.
 /// </summary>
@@ -19,7 +19,7 @@ public sealed class ProductRule
     /// <summary>The fewest hours between an order reaching Production and its pickup or delivery; null for none.</summary>
     public int? MinimumNoticeHours { get; set; }
 
-    /// <summary>The most units of it the shop makes in a day, all orders together; null for no limit.</summary>
+    /// <summary>The most units of it the business makes in a day, all orders together; null for no limit.</summary>
     public decimal? DailyCapacity { get; set; }
 
     /// <summary>On QA's High-Risk Product List: cream puffs, chicken pies, other savory products.</summary>

@@ -13,7 +13,7 @@ namespace TinapayanBMS.Infrastructure.Repositories;
 /// </summary>
 public sealed class SavedBatchRepository(IDbContextFactory<TinapayanBMSDbContext> dbContextFactory) : ISavedBatchRepository
 {
-    private const string GoneText = "That batch is no longer there. It may have been deleted on another PC.";
+    private const string GoneText = "That batch no longer exists. It may have been deleted on another computer.";
 
     public async Task<IReadOnlyList<SavedBatch>> GetAllAsync(CancellationToken cancellationToken)
     {
@@ -66,8 +66,8 @@ public sealed class SavedBatchRepository(IDbContextFactory<TinapayanBMSDbContext
         catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation } unique)
         {
             throw unique.ConstraintName == "ix_saved_batches_name"
-                ? new BusinessRuleException($"There's a batch called {saved.Name} already.", ex)
-                : new BusinessRuleException($"A product ticked is in another saved batch of {saved.MixName} already. Read the batches again to see which.", ex);
+                ? new BusinessRuleException($"There is a batch called {saved.Name} already.", ex)
+                : new BusinessRuleException($"A selected product is in another saved batch of {saved.MixName} already. Read the batches again to see which.", ex);
         }
 
         return saved.Id;

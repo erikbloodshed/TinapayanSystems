@@ -92,7 +92,7 @@ public sealed class DatabaseBackupsState : ScreenState, IBusyWork
     /// <summary>What takes the day's backup and copies it to the second folder; null in a screen built without it.</summary>
     private readonly AutomaticBackups? _automatic;
 
-    /// <summary>How the automatic backups' messages are worded: their dates as the shop has them (DateText).</summary>
+    /// <summary>How the automatic backups' messages are worded: their dates as the business has them (DateText).</summary>
     public static AutomaticBackupWords Words { get; } = new("The Backups page in Settings")
     {
         Moment = DateText.WithTime,
@@ -274,8 +274,8 @@ public sealed class DatabaseBackupsState : ScreenState, IBusyWork
         + (restored.UpdatesApplied switch
         {
             0 => string.Empty,
-            1 => " 1 app update applied.",
-            var count => $" {count} app updates applied.",
+            1 => " 1 application update applied.",
+            var count => $" {count} application updates applied.",
         })
         + Environment.NewLine + Environment.NewLine
         + $"Safety backup: {Path.GetFileName(restored.SafetyBackup.Path)}. TinapayanSMS restarts now.";

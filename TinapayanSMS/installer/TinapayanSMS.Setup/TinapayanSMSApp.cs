@@ -4,7 +4,7 @@ namespace TinapayanSMS.Setup;
 
 /// <summary>
 /// TinapayanSMS as its setup installs it (the repository's docs/adr/0003): everything TinapayanSMS-Setup.exe knows of its app.
-/// The names are the shop's installs' for good: a new one would leave the old behind on its PCs.
+/// The names are the business's installs' for good: a new one would leave the old behind on its PCs.
 /// </summary>
 public static class TinapayanSMSApp
 {

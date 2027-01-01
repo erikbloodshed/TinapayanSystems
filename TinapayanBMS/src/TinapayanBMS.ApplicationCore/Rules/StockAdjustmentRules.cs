@@ -54,12 +54,12 @@ public static class StockAdjustmentRules
     {
         if (countedGrams < 0m)
         {
-            throw new BusinessRuleException("The count can't be below 0.");
+            throw new BusinessRuleException("The count cannot be below 0.");
         }
 
         if (countedGrams == cardGrams)
         {
-            throw new BusinessRuleException("The count is what the card has: there's nothing to adjust.");
+            throw new BusinessRuleException("The count is what the card has: there is nothing to adjust.");
         }
     }
 
@@ -68,7 +68,7 @@ public static class StockAdjustmentRules
         var tidy = cause?.Trim() ?? string.Empty;
         if (tidy.Length == 0)
         {
-            throw new BusinessRuleException("Write down the cause found: a mistake in posting, a loss not recorded, a delivery not received, …");
+            throw new BusinessRuleException("Record the cause found: a mistake in posting, a loss not recorded, a delivery not received, …");
         }
 
         return tidy.Length <= CauseMaxLength ? tidy : throw new BusinessRuleException($"Keep the cause to {CauseMaxLength} characters.");
@@ -79,7 +79,7 @@ public static class StockAdjustmentRules
         var at = StepOf(adjustment);
         if (at != step)
         {
-            throw new BusinessRuleException($"{adjustment.Number} is {StepText(at).ToLowerInvariant()}, so that can't be done to it now.");
+            throw new BusinessRuleException($"{adjustment.Number} is {StepText(at).ToLowerInvariant()}, so that cannot be done to it now.");
         }
     }
 
@@ -91,7 +91,7 @@ public static class StockAdjustmentRules
         if (string.Equals(name, adjustment.RaisedBy, StringComparison.OrdinalIgnoreCase)
             || string.Equals(name, adjustment.InvestigatedBy, StringComparison.OrdinalIgnoreCase))
         {
-            throw new BusinessRuleException($"{name} raised or investigated {adjustment.Number}, so someone else in Upper Management decides it.");
+            throw new BusinessRuleException($"{name} raised or investigated {adjustment.Number}, so another person in Upper Management decides it.");
         }
     }
 }

@@ -32,7 +32,7 @@
             <FormRow Label="Last Day" For="standing-end">
                 <SfDatePicker ID="standing-end" TValue="DateTime?" Value="State!.EndDate?.ToDateTime(TimeOnly.MinValue)"
                               ValueChanged="(DateTime? day) => Record(() => State!.EndDate = day is { } picked ? DateOnly.FromDateTime(picked) : null)"
-                              Format="ddd d MMM yyyy" Placeholder="Goes on" ShowClearButton="true" />
+                              Format="ddd d MMM yyyy" Placeholder="No end date" ShowClearButton="true" />
             </FormRow>
             <FormRow Label="Needed At" For="standing-time">
                 <SfTimePicker ID="standing-time" TValue="TimeOnly?" Value="State!.NeededAt" ValueChanged="(TimeOnly? at) => Record(() => State!.NeededAt = at)"

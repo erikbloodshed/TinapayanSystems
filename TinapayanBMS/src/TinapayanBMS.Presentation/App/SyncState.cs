@@ -19,9 +19,9 @@ namespace TinapayanBMS.Presentation.App;
 /// </summary>
 public sealed class SyncState : ObservableState
 {
-    public const string FailureContext = "Couldn't sync from TinapayanRMS";
+    public const string FailureContext = "Could not sync from TinapayanRMS";
 
-    public const string OrdersFailureContext = "Couldn't take sales orders from TinapayanSMS";
+    public const string OrdersFailureContext = "Could not take sales orders from TinapayanSMS";
 
     private readonly RmsSync _sync;
     private readonly SmsOrderImport _orders;
@@ -95,7 +95,7 @@ public sealed class SyncState : ObservableState
         catch (Exception ex)
         {
             // The title bar keeps what it showed; the screens' own loads say the database can't be reached.
-            _logger.Warning(ex, "Couldn't read when the copy of TinapayanRMS's recipes was made");
+            _logger.Warning(ex, "Could not read when the copy of TinapayanRMS's recipes was made");
         }
     }
 
@@ -179,8 +179,8 @@ public sealed class SyncState : ObservableState
 
         if (imported.NeedsAttention.Count > 0)
         {
-            _logger.Warning("Sales orders from TinapayanSMS need a look: {Orders}", imported.NeedsAttention);
-            return new SyncFinished(Succeeded: false, $"Sales orders from TinapayanSMS need a look: {string.Join(" ", imported.NeedsAttention)}");
+            _logger.Warning("Sales orders from TinapayanSMS need review: {Orders}", imported.NeedsAttention);
+            return new SyncFinished(Succeeded: false, $"Sales orders from TinapayanSMS need review: {string.Join(" ", imported.NeedsAttention)}");
         }
 
         return imported.ChangedAny && (announce || imported.Added > 0)

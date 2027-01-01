@@ -49,7 +49,7 @@ public static class StandingOrderRules
     {
         if (to < from)
         {
-            throw new BusinessRuleException("The range's last day can't be before its first.");
+            throw new BusinessRuleException("The range's last day cannot be before its first.");
         }
 
         if (to.DayNumber - from.DayNumber + 1 > MaxRangeDays)
@@ -85,7 +85,7 @@ public static class StandingOrderRules
 
         if (standing.EndDate is { } end && end < standing.StartDate)
         {
-            throw new BusinessRuleException("Its last day can't be before its first.");
+            throw new BusinessRuleException("Its last day cannot be before its first.");
         }
 
         foreach (var line in standing.Lines)

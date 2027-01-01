@@ -88,7 +88,7 @@ public sealed class DatabaseBackupsTests(DatabaseFixture fixture) : IAsyncDispos
         directory.SetAccessControl(open);
         var earlier = Path.Combine(_folder, BackupRules.FileNameFor(_database.Name, BackupKind.Manual, DateTime.Now.AddDays(-1)));
         await File.WriteAllTextAsync(earlier, "an earlier backup", Cancellation);
-        Accounts(Rules(new FileInfo(earlier).GetAccessControl())).Should().Contain(Sid(WellKnownSidType.BuiltinUsersSid), "it's open to begin with");
+        Accounts(Rules(new FileInfo(earlier).GetAccessControl())).Should().Contain(Sid(WellKnownSidType.BuiltinUsersSid), "it is open to begin with");
 
         await _backups.BackUpAsync(BackupKind.Manual, Cancellation);
 
@@ -209,12 +209,12 @@ public sealed class DatabaseBackupsTests(DatabaseFixture fixture) : IAsyncDispos
             var backUp = () => backups.BackUpDailyIfDueAsync(today, Cancellation);
 
             await backUp.Should().ThrowAsync<TimeoutException>();
-            backups.List().Should().BeEmpty("what it wrote before it was stopped isn't a backup");
+            backups.List().Should().BeEmpty("what it wrote before it was stopped is not a backup");
         }
 
         var next = await backups.BackUpDailyIfDueAsync(today, Cancellation);
 
-        next.Should().NotBeNull("the one that was stopped wasn't the day's backup, and let go of its turn");
+        next.Should().NotBeNull("the one that was stopped was not the day's backup, and let go of its turn");
         backups.List().Should().ContainSingle().Which.Path.Should().Be(next!.Path);
     }
 
@@ -228,17 +228,17 @@ public sealed class DatabaseBackupsTests(DatabaseFixture fixture) : IAsyncDispos
         var stillBeingWritten = Path.Combine(_folder, BackupRules.FileNameFor(_database.Name, BackupKind.Manual, today) + BackupRules.PartialSuffix);
         await File.WriteAllTextAsync(abandoned, "cut short", Cancellation);
         File.SetLastWriteTimeUtc(abandoned, DateTime.UtcNow.AddDays(-2));
-        await File.WriteAllTextAsync(stillBeingWritten, "in another copy of the app", Cancellation);
+        await File.WriteAllTextAsync(stillBeingWritten, "in another copy of the application", Cancellation);
 
         _backups.List().Should().BeEmpty("neither reads as a backup");
         (await _backups.NewestAsync(Cancellation)).Should().BeNull();
 
         var taken = await _backups.BackUpDailyIfDueAsync(today, Cancellation);
 
-        taken.Should().NotBeNull("a file cut short isn't the day's backup");
+        taken.Should().NotBeNull("a file cut short is not the day's backup");
         Path.GetFileName(taken!.Path).Should().NotBe(name, "that name was in use");
         File.Exists(abandoned).Should().BeFalse("nothing will ever finish it");
-        File.Exists(stillBeingWritten).Should().BeTrue("another copy of the app may still be writing it");
+        File.Exists(stillBeingWritten).Should().BeTrue("another copy of the application may still be writing it");
     }
 
     [Test]
@@ -380,7 +380,7 @@ public sealed class DatabaseBackupsTests(DatabaseFixture fixture) : IAsyncDispos
 
         (await PlanNamesAsync()).Should().Equal("Breads");
         order.CommandText = "INSERT INTO orders VALUES (3); SELECT count(*) FROM orders";
-        (await order.ExecuteScalarAsync(Cancellation)).Should().Be(3L, "another app's connection carries on, its rows as they were");
+        (await order.ExecuteScalarAsync(Cancellation)).Should().Be(3L, "another application's connection carries on, its rows as they were");
         (await SectionsAsync()).Should().BeEquivalentTo(["neighbour", "public", TinapayanSMSDbContext.Section]);
     }
 
@@ -441,7 +441,7 @@ public sealed class DatabaseBackupsTests(DatabaseFixture fixture) : IAsyncDispos
 
         var add = () => AddPlanAsync("Cakes");
 
-        await add.Should().NotThrowAsync("the identity sequences come back with the data, so a new row doesn't take a restored row's id");
+        await add.Should().NotThrowAsync("the identity sequences come back with the data, so a new row does not take a restored row's id");
         (await PlanNamesAsync()).Should().Equal("Breads", "Cakes");
     }
 
@@ -469,7 +469,7 @@ public sealed class DatabaseBackupsTests(DatabaseFixture fixture) : IAsyncDispos
             migrations = [.. dbContext.Database.GetMigrations()];
         }
 
-        Skip.When(migrations.Length < 2, "There's only one migration so far, so no earlier version of the database to back up.");
+        Skip.When(migrations.Length < 2, "There is only one migration so far, so no earlier version of the database to back up.");
         await using (var dbContext = _database.CreateDbContext())
         {
             await dbContext.GetService<IMigrator>().MigrateAsync(migrations[^2], cancellationToken: Cancellation);
@@ -557,7 +557,7 @@ public sealed class DatabaseBackupsTests(DatabaseFixture fixture) : IAsyncDispos
             await inspect.Should().ThrowAsync<BusinessRuleException>().WithMessage(BackupRules.NotADatabaseBackupText);
             await restore.Should().ThrowAsync<BusinessRuleException>().WithMessage(BackupRules.NotADatabaseBackupText);
             (await PlanNamesAsync()).Should().Equal("Breads");
-            _backups.List().Should().NotContain(b => b.Kind == BackupKind.BeforeRestore, "it's refused before the safety backup is taken");
+            _backups.List().Should().NotContain(b => b.Kind == BackupKind.BeforeRestore, "it is refused before the safety backup is taken");
         }
         finally
         {
@@ -580,9 +580,9 @@ public sealed class DatabaseBackupsTests(DatabaseFixture fixture) : IAsyncDispos
         }
 
         proof.Backup.Should().Be(backup);
-        (await DatabaseExistsAsync($"{_database.Name}_{TinapayanSMSDbContext.Section}{DatabaseBackups.ProvingSuffix}")).Should().BeFalse("the scratch copy is dropped once it's counted");
+        (await DatabaseExistsAsync($"{_database.Name}_{TinapayanSMSDbContext.Section}{DatabaseBackups.ProvingSuffix}")).Should().BeFalse("the scratch copy is dropped once it is counted");
         (await PlanNamesAsync()).Should().Equal(["Breads", "Cakes"], "proving a backup never touches the database");
-        _backups.List().Should().ContainSingle("a proof takes no safety backup: there's nothing to keep safe");
+        _backups.List().Should().ContainSingle("a proof takes no safety backup: there is nothing to keep safe");
     }
 
     [Test]
@@ -723,7 +723,7 @@ public sealed class DatabaseBackupsTests(DatabaseFixture fixture) : IAsyncDispos
             await MaintenanceAsync($"DROP DATABASE IF EXISTS \"{replaced}\"");
         }
 
-        (await _backups.RecoverInterruptedRestoreAsync(Cancellation)).Should().BeFalse("with none set aside there's nothing to put back");
+        (await _backups.RecoverInterruptedRestoreAsync(Cancellation)).Should().BeFalse("with none set aside there is nothing to put back");
     }
 
     // The app ended as a restore waited for everyone to leave the database it had closed, before it renamed it aside: the
@@ -763,7 +763,7 @@ public sealed class DatabaseBackupsTests(DatabaseFixture fixture) : IAsyncDispos
         {
             await Task.Delay(TimeSpan.FromSeconds(1), Cancellation);
 
-            recovering.IsCompleted.Should().BeFalse("told there's nothing to put back, the app would make an empty database between the swap's renames");
+            recovering.IsCompleted.Should().BeFalse("told there is nothing to put back, the application would make an empty database between the swap's renames");
             (await AllowsConnectionsAsync()).Should().BeFalse();
         }
         finally
@@ -810,7 +810,7 @@ public sealed class DatabaseBackupsTests(DatabaseFixture fixture) : IAsyncDispos
         File.Copy(taken.Path, planted);
         var plantedBackup = backups.List().Single(b => b.Path == planted);
 
-        (await backups.NewestAsync(Cancellation))!.Path.Should().Be(planted, "it's the newest in the folder all the same");
+        (await backups.NewestAsync(Cancellation))!.Path.Should().Be(planted, "it is the newest in the folder all the same");
         (await backups.NewestTakenAsync(Cancellation)).Should().Be(taken);
         var prove = () => backups.ProveAsync(plantedBackup, Cancellation);
         await prove.Should().ThrowAsync<BusinessRuleException>().WithMessage(BackupRules.NotAsTakenText);
@@ -829,7 +829,7 @@ public sealed class DatabaseBackupsTests(DatabaseFixture fixture) : IAsyncDispos
         var prove = () => backups.ProveAsync(backup, Cancellation);
 
         await prove.Should().ThrowAsync<BusinessRuleException>().WithMessage(BackupRules.NotAsTakenText);
-        (await DatabaseExistsAsync($"{_database.Name}_{TinapayanSMSDbContext.Section}{DatabaseBackups.ProvingSuffix}")).Should().BeFalse("it's refused before anything is restored");
+        (await DatabaseExistsAsync($"{_database.Name}_{TinapayanSMSDbContext.Section}{DatabaseBackups.ProvingSuffix}")).Should().BeFalse("it is refused before anything is restored");
     }
 
     // A proof cut short can't delete its copy, which holds the whole database; one another copy of the app is proving stays.

@@ -120,7 +120,7 @@ public sealed partial class PrepareState
         }
 
         var plan = Plans.FirstOrDefault(p => p.Plan.Id == option.PlanId)?.Plan
-            ?? throw new BusinessRuleException($"{option.ScheduleNumber} is no longer saved. It may have been deleted on another PC.");
+            ?? throw new BusinessRuleException($"{option.ScheduleNumber} is no longer saved. It may have been deleted on another computer.");
         var sheet = PlanSheetBuilder.Build([.. plan.Lines.Select(l => (l.ProductId, l.Units))], _planning, halfBatches: false);
         StartWorksheet(PrepSource.Schedule, option.MakeOn);
         foreach (var toWeigh in option.Sheets.Where(s => !s.IsWeighed))

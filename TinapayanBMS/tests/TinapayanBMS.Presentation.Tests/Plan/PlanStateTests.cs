@@ -183,7 +183,7 @@ public class PlanStateTests(DatabaseFixture fixture) : PersistenceTestBase(fixtu
     {
         await AddShopAsync();
         var form = (await LoadedViewAsync()).Form!;
-        form.WeighCommand.CanExecute().Should().BeFalse("there's nothing to weigh yet");
+        form.WeighCommand.CanExecute().Should().BeFalse("there is nothing to weigh yet");
         await AddAsync(form, PlainRoll, 30);
 
         await form.WeighCommand.ExecuteAsync();
@@ -213,7 +213,7 @@ public class PlanStateTests(DatabaseFixture fixture) : PersistenceTestBase(fixtu
         form.MoneyText.Should().StartWith("Sales 360.00 · Profit 171.43");
         form.SalesNote.Should().BeNull("it has a Current Price");
         form.Requisition.Select(r => (r.Name, r.Needed, r.Buy)).Should().Equal(("Flour", 600m, 1m), ("Water", 400m, (decimal?)null));
-        form.RequisitionText.Should().Be("Cost 30.00 · Buy cost 1,250.00");
+        form.RequisitionText.Should().Be("Cost 30.00 · Purchase cost 1,250.00");
     });
 
     [Test]
@@ -248,7 +248,7 @@ public class PlanStateTests(DatabaseFixture fixture) : PersistenceTestBase(fixtu
         (form.HeaderTitle, form.HalfBatches, form.HasUnsavedChanges).Should().Be(("Saturday", true, true));
         form.Lines.Single().Units.Should().Be(50m);
         form.Sheet.Single().Batches.Should().Be(1.5m);
-        _kept.Table.Should().BeNull("it's taken once");
+        _kept.Table.Should().BeNull("it is taken once");
         await view.LoadCommand.ExecuteAsync();
         view.Tabs.All.Should().ContainSingle();
     });
@@ -379,11 +379,11 @@ public class PlanStateTests(DatabaseFixture fixture) : PersistenceTestBase(fixtu
         await form.TakeOrdersCommand.ExecuteAsync();
         form.PreparedBy = "Ana Reyes";
         await form.SaveCommand.ExecuteAsync();
-        form.Approvers.Should().Equal(["Ben Cruz"], "whoever prepared it isn't offered, nor anyone but a Production Supervisor");
+        form.Approvers.Should().Equal(["Ben Cruz"], "whoever prepared it is not offered, nor anyone but a Production Supervisor");
         form.ApproverToPick = "ana reyes";
 
         await form.ApproveCommand.ExecuteAsync();
-        form.ErrorMessage.Should().StartWith("ana reyes prepared the schedule, so someone else approves it");
+        form.ErrorMessage.Should().StartWith("ana reyes prepared the schedule, so another person approves it");
 
         form.ApproverToPick = "Ben Cruz";
         await form.ApproveCommand.ExecuteAsync();
@@ -408,7 +408,7 @@ public class PlanStateTests(DatabaseFixture fixture) : PersistenceTestBase(fixtu
         await form.TakeOrdersCommand.ExecuteAsync();
         form.PreparedBy = "Ana Reyes";
         await form.SaveCommand.ExecuteAsync();
-        form.IssueSheetsCommand.CanExecute().Should().BeFalse("it isn't approved");
+        form.IssueSheetsCommand.CanExecute().Should().BeFalse("it is not approved");
         form.ApproverToPick = "Ben Cruz";
         await form.ApproveCommand.ExecuteAsync();
 
@@ -483,7 +483,7 @@ public class PlanStateTests(DatabaseFixture fixture) : PersistenceTestBase(fixtu
 
         await form.TakeOrdersCommand.ExecuteAsync();
 
-        form.ErrorMessage.Should().Be("There are no accepted orders for Sat 7 Nov that aren't on another plan.");
+        form.ErrorMessage.Should().Be("There are no accepted orders for Sat 7 Nov that are not on another plan.");
         form.Lines.Should().BeEmpty();
     });
 

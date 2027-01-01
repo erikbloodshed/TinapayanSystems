@@ -47,8 +47,8 @@ public class SavedBatchPersistenceTests(DatabaseFixture fixture) : PersistenceTe
         var sameName = () => repository.SaveAsync(Batch("ROLLS", PlainRoll), Cancellation);
         var sameProduct = () => repository.SaveAsync(Batch("More rolls", PlainRoll, UbeRoll), Cancellation);
 
-        await sameName.Should().ThrowAsync<BusinessRuleException>().WithMessage("There's a batch called ROLLS already.");
-        await sameProduct.Should().ThrowAsync<BusinessRuleException>().WithMessage("A product ticked is in another saved batch of Sweet Dough already.*");
+        await sameName.Should().ThrowAsync<BusinessRuleException>().WithMessage("There is a batch called ROLLS already.");
+        await sameProduct.Should().ThrowAsync<BusinessRuleException>().WithMessage("A selected product is in another saved batch of Sweet Dough already.*");
         (await repository.GetAllAsync(Cancellation)).Select(b => b.Name).Should().Equal("Rolls");
     }
 

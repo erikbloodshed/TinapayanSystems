@@ -13,7 +13,7 @@ namespace TinapayanBMS.Infrastructure.Repositories;
 /// </summary>
 public sealed class ComponentGroupRepository(IDbContextFactory<TinapayanBMSDbContext> dbContextFactory) : IComponentGroupRepository
 {
-    private const string GoneText = "That group is no longer there. It may have been deleted on another PC.";
+    private const string GoneText = "That group no longer exists. It may have been deleted on another computer.";
 
     public async Task<IReadOnlyList<ComponentGroup>> GetAllAsync(CancellationToken cancellationToken)
     {

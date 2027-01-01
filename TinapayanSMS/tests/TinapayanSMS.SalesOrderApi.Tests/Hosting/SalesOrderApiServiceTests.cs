@@ -41,9 +41,9 @@ public class SalesOrderApiServiceTests
         using var host = Build(folder.Path);
 
         var settings = host.Services.GetRequiredService<IConfiguration>();
-        settings["SalesOrderApi:Key"].Should().BeEmpty("the one beside it is blank, so it answers only its own PC");
+        settings["SalesOrderApi:Key"].Should().BeEmpty("the one beside it is blank, so it answers only its own computer");
         var connection = new NpgsqlConnectionStringBuilder(settings.GetConnectionString("Default"));
-        connection.Username.Should().Be("tinapayansms", "the app's own role, read-only");
+        connection.Username.Should().Be("tinapayansms", "the application's own role, read-only");
         connection.Passfile.Should().Be(Path.Combine(folder.Path, SalesOrderApiService.PasswordFileName));
     }
 

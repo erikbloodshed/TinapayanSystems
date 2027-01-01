@@ -1,8 +1,8 @@
-/* TinapayanBMS's own over the look the shop's apps share (Tinapayan.Shared.Components' base.css, linked before this): its accent,
+/* TinapayanBMS's own over the look the business's apps share (Tinapayan.Shared.Components' base.css, linked before this): its accent,
    Catppuccin Latte's Blue, and the styles of its own screens. The theme writes most of its colours out rather than deriving
    them from --color-sf-primary, so each is set here. */
 :root {
-    /* Latte Blue, with Latte Crust (#dce0e8, the cards' border) for text on it, as the shop's other apps have it: a
+    /* Latte Blue, with Latte Crust (#dce0e8, the cards' border) for text on it, as the business's other apps have it: a
        button in the accent with light text. Its shades are mixed from it as the Sky accent's were from Sky: a tint with
        white (83%, 90%), a deeper one with black (35%, 78%), hover 10% and pressed 20% black. */
     --color-sf-primary: #1e66f5;
@@ -171,7 +171,7 @@
     font-size: 0.9em;
 }
 
-/* A saved batch laid out: its kits' and shares' tables across the card, as Worked Out's. */
+/* A saved batch laid out: its kits' and shares' tables across the card, as Calculated's. */
 .saved-batch-layout .sheet-table {
     width: 100%;
 }

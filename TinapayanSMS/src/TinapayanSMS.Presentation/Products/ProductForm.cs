@@ -107,7 +107,7 @@ public sealed class ProductForm : RecordScreenState<ProductFormSnapshot>, IDispo
 
     private string _code = string.Empty;
 
-    /// <summary>The shop's code for it: a SKU or a barcode, unique.</summary>
+    /// <summary>The business's code for it: a SKU or a barcode, unique.</summary>
     public string Code
     {
         get => _code;
@@ -332,7 +332,7 @@ public sealed class ProductForm : RecordScreenState<ProductFormSnapshot>, IDispo
             "New Category",
             "Code Format",
             suggested,
-            $"“{name}” isn't a category yet. Add it? A new product in it takes its code from its code format, each # a digit: "
+            $"“{name}” is not a category yet. Add it? A new product in it takes its code from its code format, each # a digit: "
                 + $"{suggested} gives {ProductCategoryRules.NextCode(suggested, [])}, then the next. Leave it blank to type its products' codes yourself."));
     }
 

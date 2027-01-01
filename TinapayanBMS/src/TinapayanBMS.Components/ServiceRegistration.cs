@@ -56,7 +56,7 @@ public static class ServiceRegistration
 
     /// <summary>
     /// --update-database on the installed database (<paramref name="installedSettings"/>), its Before update backup in the
-    /// shop's backups folder: what it did, or why it didn't, said to setup, and its exit code returned, whatever happens.
+    /// business's backups folder: what it did, or why it didn't, said to setup, and its exit code returned, whatever happens.
     /// </summary>
     public static Task<int> UpdateDatabaseAsync(Func<IConfiguration> installedSettings) =>
         DatabaseUpdateCommand.RunForSetupAsync((output, error, cancellationToken) =>
@@ -155,7 +155,7 @@ public static class ServiceRegistration
         services.AddHostedService<StartupTasks>();
 
         // The page's hosts: its toasts, its questions, its screens' reloads and the window's close question.
-        services.AddSharedComponents<VimKeysState>(AppName, "A plan, group or mix has changes you haven't saved.");
+        services.AddSharedComponents<VimKeysState>(AppName, "A plan, group or mix has changes you have not saved.");
         services.AddScreenReloads<ScreenReloads>();
         services.AddScoped<IPagePrinter, WebViewPagePrinter>();
         AddAbout(services, configuration, viewStateFile);

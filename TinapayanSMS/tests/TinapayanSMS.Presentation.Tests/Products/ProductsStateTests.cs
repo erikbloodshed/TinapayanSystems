@@ -77,7 +77,7 @@ public class ProductsStateTests(DatabaseFixture fixture) : PersistenceTestBase(f
         var forSaved = CodesListed();
 
         forNew.Should().Equal("PAN-002", "PAS-002");
-        typedOver.Should().Equal([null, null], "a code typed over stays as it is whichever category is picked");
+        typedOver.Should().Equal([null, null], "a code typed over stays as it is whichever category is selected");
         forSaved.Should().Equal([null, null], "a saved product keeps its code in another category");
     });
 
@@ -176,7 +176,7 @@ public class ProductsStateTests(DatabaseFixture fixture) : PersistenceTestBase(f
         var onAnOrder = await DeleteAsync(view, pandesal.Id);
         var onNone = await DeleteAsync(view, ensaymada.Id);
 
-        onAnOrder.Should().Be("Pandesal is on an order, so it stays. Untick Active instead, and it's no longer offered for new orders.");
+        onAnOrder.Should().Be("Pandesal is on an order, so it stays. Clear Active instead, and it is no longer offered for new orders.");
         onNone.Should().BeNull();
         view.List.Rows.Select(p => p.Name).Should().Equal("Pandesal");
     });

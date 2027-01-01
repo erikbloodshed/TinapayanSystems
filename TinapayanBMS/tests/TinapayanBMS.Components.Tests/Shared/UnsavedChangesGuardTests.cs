@@ -118,7 +118,7 @@ public class UnsavedChangesGuardTests
         app.KeepsWindowOpen.Should().BeNull("the form has nothing unsaved");
 
         form.HasUnsavedChanges = true;
-        app.KeepsWindowOpen.Should().Be("A plan, group or mix has changes you haven't saved.");
+        app.KeepsWindowOpen.Should().Be("A plan, group or mix has changes you have not saved.");
 
         busy.KeepsWindowOpen = "A restore is running, and closing now would cut it short.";
         app.KeepsWindowOpen.Should().Be("A restore is running, and closing now would cut it short.");
@@ -158,7 +158,7 @@ public class UnsavedChangesGuardTests
         await using var context = AppServices.NewContext();
 
         context.Services.GetServices<IBusyWork>().Should().ContainSingle().Which.Should().BeOfType<DatabaseBackupsState>()
-            .Which.KeepsWindowOpen.Should().BeNull("it isn't backing up or restoring");
+            .Which.KeepsWindowOpen.Should().BeNull("it is not backing up or restoring");
         (await context.Services.GetRequiredService<UnsavedChangesGuard>().ResolveBeforeClosingAsync()).Should().BeTrue();
     }
 }

@@ -27,7 +27,7 @@ public class LayerTests
         ["Maui"] = ["Components", "Tinapayan.Shared.Windows"],
         // The read-only LAN API TinapayanBMS pulls sales orders from: on the database, with nothing of the screens.
         ["SalesOrderApi"] = ["Infrastructure"],
-        // Apart from all of them (the repository's docs/adr/0003): it hands what this app is to the one setup the shop's apps
+        // Apart from all of them (the repository's docs/adr/0003): it hands what this app is to the one setup the business's apps
         // share, which reaches the app only by running it.
         ["Setup"] = ["Tinapayan.Shared.Setup.Terminal"],
     };
@@ -55,13 +55,13 @@ public class LayerTests
         {
             if (!MayReference.TryGetValue(project, out var allowed))
             {
-                problems.Add($"{project} isn't in the layers: decide its place in PLAN.md, then add it to MayReference");
+                problems.Add($"{project} is not in the layers: decide its place in PLAN.md, then add it to MayReference");
                 continue;
             }
 
             problems.AddRange(referenced
                 .Where(target => !allowed.Contains(target) && !StillThere.ContainsKey($"{project} -> {target}"))
-                .Select(target => $"{project} -> {target} isn't allowed (PLAN.md, Solution structure)"));
+                .Select(target => $"{project} -> {target} is not allowed (PLAN.md, Solution structure)"));
         }
 
         problems.AddRange(StillThere.Keys

@@ -42,7 +42,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $repo = (Resolve-Path (Join-Path $PSScriptRoot '..\..\..')).Path
-# TINAPAYANSMS_EXE drives another copy: one the install script put in a trial folder, say, as the shop will run it.
+# TINAPAYANSMS_EXE drives another copy: one the install script put in a trial folder, say, as the business will run it.
 $exe = if ($env:TINAPAYANSMS_EXE) { (Resolve-Path -LiteralPath $env:TINAPAYANSMS_EXE).Path }
        else { Join-Path $repo "src\TinapayanSMS.Maui\bin\Debug\net11.0-windows10.0.19041.0\win-x64\TinapayanSMS.Maui.exe" }
 $port = 9224

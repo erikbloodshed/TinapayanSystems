@@ -235,7 +235,7 @@ public sealed partial class PlanForm : RecordScreenState<PlanFormSnapshot>, IDis
 
     private string _requisitionText = string.Empty;
 
-    /// <summary>"Cost 4,210.00 · Buy cost 5,600.00".</summary>
+    /// <summary>"Cost 4,210.00 · Purchase cost 5,600.00".</summary>
     public string RequisitionText
     {
         get => _requisitionText;
@@ -404,7 +404,7 @@ public sealed partial class PlanForm : RecordScreenState<PlanFormSnapshot>, IDis
     private Task Weigh() =>
         HasSheet
             ? _view.Weigh(new PlanToWeigh(_sheet, Description(), MakeOn))
-            : throw new BusinessRuleException("There's nothing to weigh: the plan has no mixes yet.");
+            : throw new BusinessRuleException("There is nothing to weigh: the plan has no mixes yet.");
 
     /// <summary>The saved plan's label, "Saturday · Sat 7 Nov", while it's as saved; else its products, "Ube Roll × 40, …".</summary>
     private string Description() =>
@@ -525,7 +525,7 @@ public sealed partial class PlanForm : RecordScreenState<PlanFormSnapshot>, IDis
             : string.Empty;
         RequisitionText = _sheet.Requisition.Count == 0
             ? string.Empty
-            : string.Create(CultureInfo.CurrentCulture, $"Cost {_sheet.TotalCost:#,0.00} · Buy cost {_sheet.TotalBuyCost:#,0.00}");
+            : string.Create(CultureInfo.CurrentCulture, $"Cost {_sheet.TotalCost:#,0.00} · Purchase cost {_sheet.TotalBuyCost:#,0.00}");
         Summary = Lines.Count == 0
             ? string.Empty
             : (_sheet.Mixes.Count, _sheet.Prepared.Count) switch

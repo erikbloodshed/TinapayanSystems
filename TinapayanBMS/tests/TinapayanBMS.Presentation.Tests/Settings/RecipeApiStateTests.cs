@@ -78,7 +78,7 @@ public class RecipeApiStateTests(DatabaseFixture fixture) : PersistenceTestBase(
     [Test]
     public Task When_RMS_doesnt_answer_the_settings_are_still_saved_and_the_error_says_so() => UiThread.RunAsync(async () =>
     {
-        _rms.Unavailable = new RmsUnavailableException("Couldn't reach TinapayanRMS at http://nowhere:5290.");
+        _rms.Unavailable = new RmsUnavailableException("Could not reach TinapayanRMS at http://nowhere:5290.");
         var state = CreateState();
         state.Address = "http://nowhere:5290";
 
@@ -86,7 +86,7 @@ public class RecipeApiStateTests(DatabaseFixture fixture) : PersistenceTestBase(
 
         RmsSettings.ReadFrom(_viewState).Address.Should().Be("http://nowhere:5290");
         state.SuccessMessage.Should().BeNull();
-        state.ErrorMessage.Should().Be("Saved. Couldn't reach TinapayanRMS at http://nowhere:5290.");
+        state.ErrorMessage.Should().Be("Saved. Could not reach TinapayanRMS at http://nowhere:5290.");
         await state.WhenIdleAsync();
     });
 }

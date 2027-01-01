@@ -35,7 +35,7 @@ public sealed class ReleaseRow(MaterialRequisitionRelease release) : ObservableS
     public string CountedInText => Release switch
     {
         { CountedInAt: null } => string.Empty,
-        { ReturnId: not null, ReturnSentAt: null } => $"{Release.CountedInBy}: short, and MMS hasn't been told yet",
+        { ReturnId: not null, ReturnSentAt: null } => $"{Release.CountedInBy}: short, and MMS has not been notified yet",
         { ReturnId: not null } => $"{Release.CountedInBy}: short, with the warehouse to look into",
         _ => Release.CountedInBy!,
     };
@@ -227,14 +227,14 @@ public sealed class RequisitionsState : ScreenState
         var by = requisition.DecidedBy is { } name ? $" by {name}" : string.Empty;
         if (RequisitionRules.IsReplaced(requisition))
         {
-            return "Another took its place. It's called off in TinapayanMMS as soon as MMS Server answers.";
+            return "Another took its place. It is cancelled in TinapayanMMS as soon as MMS Server answers.";
         }
 
         var cut = RequisitionRules.Cut(requisition) is { Count: > 0 } less ? $" The warehouse approved less than was asked for: {string.Join(", ", less.Select(l => l.MaterialName))}." : string.Empty;
-        var closedShort = $"Closed short in TinapayanMMS: the rest won't be released.{reason}";
+        var closedShort = $"Closed short in TinapayanMMS: the rest will not be released.{reason}";
         return RequisitionRules.StepOf(requisition) switch
         {
-            RequisitionStep.ToSend => "The warehouse doesn't have it yet.",
+            RequisitionStep.ToSend => "The warehouse does not have it yet.",
             RequisitionStep.ToApprove => "Waiting for approval in TinapayanMMS.",
             RequisitionStep.ToRelease => $"Approved{by}.{cut}",
             RequisitionStep.ToCountIn => RequisitionRules.StatusOf(requisition) switch
@@ -327,7 +327,7 @@ public sealed class RequisitionsState : ScreenState
         Selected = Requisitions.FirstOrDefault(r => r.Id == slip.Id);
         if (notSent is not null)
         {
-            throw new MmsUnavailableException($"{plan.ScheduleNumber}'s requisition was issued, but the warehouse doesn't have it yet. {notSent} Then press Send Again.");
+            throw new MmsUnavailableException($"{plan.ScheduleNumber}'s requisition was issued, but the warehouse does not have it yet. {notSent} Then press Send Again.");
         }
 
         var transfer = slip.Lines.Count(l => l.ToTransferGrams > 0m);
@@ -379,7 +379,7 @@ public sealed class RequisitionsState : ScreenState
         CountedInBy = null;
         var missing = arrived.Count(r => r.CountedIn < r.Release.ReleasedGrams);
         await AskAsync();
-        var told = Trouble is null ? "which the warehouse has been told of" : "which the warehouse is told of once MMS Server answers";
+        var told = Trouble is null ? "which the warehouse has been told of" : "which the warehouse is notified of once MMS Server answers";
         SuccessMessage = $"{slip.Number} was counted in at pre-weigh" + (missing == 0 ? "." : $"; {missing} lot{(missing == 1 ? string.Empty : "s")} short, {told}.");
     }
 }

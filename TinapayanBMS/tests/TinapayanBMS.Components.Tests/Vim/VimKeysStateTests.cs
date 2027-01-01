@@ -106,7 +106,7 @@ public class VimKeysStateTests
     [Test]
     public async Task Sync_runs_the_title_bars_Sync()
     {
-        var rms = new FakeRmsRecipeSource { Unavailable = new RmsUnavailableException("Couldn't reach TinapayanRMS at http://office-pc:5290.") };
+        var rms = new FakeRmsRecipeSource { Unavailable = new RmsUnavailableException("Could not reach TinapayanRMS at http://office-pc:5290.") };
         await using var context = AppServices.NewContext();
         context.Services.AddSingleton<IRmsRecipeSource>(rms);
         var keys = context.Services.GetRequiredService<VimKeysState>();
@@ -116,7 +116,7 @@ public class VimKeysStateTests
         keys.Run("sync").Should().Be(new VimCommandResult());
 
         (await finished.Task.WaitAsync(TimeSpan.FromSeconds(15))).Message
-            .Should().Be("Couldn't sync from TinapayanRMS: Couldn't reach TinapayanRMS at http://office-pc:5290.");
+            .Should().Be("Could not sync from TinapayanRMS: Could not reach TinapayanRMS at http://office-pc:5290.");
     }
 
     [Test]
