@@ -56,6 +56,8 @@ for work in its folder.** This file covers only what's above them.
 - **Text on a screen is compact, as in a desktop business application** (docs/adr/0015-the-screens-dont-explain-themselves.md): labels and
   buttons of 1 to 3 words, no captions that explain, a tooltip only for a limit, unit, default or consequence the label can't say, and
   messages that say what happened. The explanation goes in the user manual. One term for one thing in every app.
+- **Formal business wording** (docs/adr/0021-formal-business-wording.md): "the business", never "the shop"; no contractions in what the
+  user reads. Its table says which term to use, and `WordingTests` keeps to it.
 - Every text file is LF (`.gitattributes`).
 - Changes go straight to `main`, one structural change at a time.
 - **Every finished change, small or structural, is reviewed and then committed, without asking**: it's rebuilt with

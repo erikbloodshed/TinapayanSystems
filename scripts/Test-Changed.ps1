@@ -13,7 +13,8 @@
 
     A build setting (the repository's Directory.Build.props, Directory.Packages.props, global.json or .editorconfig, the
     app's solution) runs them all, and so does any other file of the app's or of Shared\'s outside a project, to be
-    safe. Docs, scripts\ and .claude\ run nothing: no test reads them.
+    safe. Docs, scripts\ and .claude\ run nothing, as no test reads them, but for the user manual: its wording is one of
+    Components.Tests' (WordingTests), and so is that of every project under src\ and installer\.
 
     Several projects run side by side from one dotnet test, through a solution filter, as the whole suite does. It
     refuses while one of them is running already (Watch-Tests.ps1, or another run), since both would use the same test
@@ -117,6 +118,12 @@ foreach ($file in Get-ChildItem $projectFolders -Filter '*.csproj' -Recurse -Dep
     }
 }
 
+# WordingTests, in Components.Tests, reads the user manual.
+$wording = $projects.Values | Where-Object { $_.Name.EndsWith("$App.Components.Tests", [StringComparison]::Ordinal) }
+if ($wording) {
+    $wording.Linked += Join-Path $repo 'docs\user-manual.md'
+}
+
 # This app's files, Shared's and the build settings above them, the repository holding the shop's other apps too: each
 # named from the app's folder, so one outside it starts with ../.
 $shared = @('Directory.Packages.props', 'Directory.Build.props', 'Directory.Build.targets', 'global.json', '.editorconfig',
@@ -179,6 +186,10 @@ foreach ($test in $tests) {
     # The shared code's rules are read off every shared project's files (SharedCodeTests), not only those it's built from.
     if ($test.Name -eq 'Tinapayan.Shared.Core.Tests') {
         $projects.Values | Where-Object { $_.Folder.StartsWith((Join-Path $top 'Shared\src\'), [StringComparison]::OrdinalIgnoreCase) } | ForEach-Object { $closure[$_.Name] = $true }
+    }
+    # WordingTests reads every project's texts, those of setup too, which the screens aren't built from.
+    if ($wording -and $test.Name -eq $wording.Name) {
+        $projects.Values | Where-Object { -not $_.IsTest -and $_.Folder.StartsWith($repo + '\', [StringComparison]::OrdinalIgnoreCase) } | ForEach-Object { $closure[$_.Name] = $true }
     }
     $why = @($touched.Keys | Where-Object { $closure.ContainsKey($_) } | Sort-Object | ForEach-Object {
         $count = @($touched[$_]).Count
