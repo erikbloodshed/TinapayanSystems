@@ -533,8 +533,8 @@ public sealed class ProductsState : RecordViewState<ProductForm>, IProductsListH
     }
 
     /// <summary>
-    /// Applies Settings' costing defaults (labor, overhead, administrative and markup) to <paramref name="products"/>, each
-    /// with its category's own in place of any it sets (CostingRules.DefaultCostingFor), once it's confirmed. A tab holding one of them with unsaved changes is shown and has them saved or thrown away first, and
+    /// Applies Settings' costing defaults (labor, overhead and administrative, never the markup) to <paramref name="products"/>, each
+    /// with its category's own in place of any it sets (CostingRules.DefaultOperatingCostsFor), once it's confirmed. A tab holding one of them with unsaved changes is shown and has them saved or thrown away first, and
     /// each tab holding one shows its new costing after.
     /// </summary>
     private async Task ApplyCostingDefaultsAsync(IReadOnlyList<Product> products)

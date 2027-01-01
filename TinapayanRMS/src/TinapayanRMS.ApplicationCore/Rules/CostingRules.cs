@@ -26,7 +26,7 @@ public static class CostingRules
         category.LaborPercent ?? 0m, category.OverheadPercent ?? 0m, category.AdministrativePercent ?? 0m, category.MarkupPercent ?? 0m);
 
     /// <summary>
-    /// The costing a new product in <paramref name="category"/> starts with, and Apply Costing Defaults gives it: each of
+    /// The costing a new product in <paramref name="category"/> starts with: each of
     /// Settings' percentages (<paramref name="defaults"/>), or the category's in place of one it sets. Without a category,
     /// Settings' own.
     /// </summary>
@@ -38,10 +38,23 @@ public static class CostingRules
         MarkupPercent = category?.MarkupPercent ?? defaults.MarkupPercent,
     };
 
+    /// <summary>
+    /// What Apply Costing Defaults gives a saved product in <paramref name="category"/>: <see cref="DefaultCostingFor"/>
+    /// without its markup, which stays the product's own.
+    /// </summary>
+    public static OperatingCostPercents DefaultOperatingCostsFor(CostingDefaults defaults, ProductCategory? category)
+    {
+        var costing = DefaultCostingFor(defaults, category);
+        return new(costing.LaborPercent, costing.OverheadPercent, costing.AdministrativePercent);
+    }
+
     /// <summary>The category sets one of its own costing percentages or more, in place of Settings'.</summary>
     public static bool SetsOwnCosting(ProductCategory category) =>
-        category.LaborPercent is not null || category.OverheadPercent is not null
-        || category.AdministrativePercent is not null || category.MarkupPercent is not null;
+        SetsOwnOperatingCosts(category) || category.MarkupPercent is not null;
+
+    /// <summary>The category sets its own labor, overhead or administrative percentage, in place of Settings'.</summary>
+    public static bool SetsOwnOperatingCosts(ProductCategory category) =>
+        category.LaborPercent is not null || category.OverheadPercent is not null || category.AdministrativePercent is not null;
 
     /// <summary>
     /// A Warn Below % (CostingDefaults.MarkupFloorPercent, ProductCategory.MarkupFloorPercent): 0 or more, or none.

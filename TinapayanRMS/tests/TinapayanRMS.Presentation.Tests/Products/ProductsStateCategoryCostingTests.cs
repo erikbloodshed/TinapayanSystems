@@ -126,6 +126,7 @@ public class ProductsStateCategoryCostingTests(DatabaseFixture fixture) : Persis
         var products = new ProductRepository(CreateDbContextFactory());
         var ubeCakeId = await products.SaveAsync(new Product { Name = "Ube Cake", CategoryId = cakesId }, null, null, null, null, Cancellation);
         var pandesalId = await products.SaveAsync(new Product { Name = "Pandesal", CategoryId = breadsId }, null, null, null, null, Cancellation);
+        await new CostingParametersRepository(CreateDbContextFactory()).SetAsync(ubeCakeId, 10m, 5m, 5m, 65m, Cancellation);
         var state = await LoadedStateAsync();
         string? asked = null;
         state.ConfirmDelete.RegisterHandler(interaction =>
@@ -143,11 +144,12 @@ public class ProductsStateCategoryCostingTests(DatabaseFixture fixture) : Persis
         state.ErrorMessage.Should().BeNull();
         asked.Should().Be(
             "Set the costing of Ube Cake and Pandesal to their categories' costing defaults?\n\n"
-            + "Cakes: labor 50%, overhead 25%, administrative 15% and markup 80%.\n"
-            + "Breads: labor 35%, overhead 25%, administrative 15% and markup 30%.\n\n"
-            + "A version is recorded of each one this changes.");
+            + "Cakes: labor 50%, overhead 25% and administrative 15%.\n"
+            + "Breads: labor 35%, overhead 25% and administrative 15%.\n\n"
+            + "The Markup Metric does not change. A version is recorded of each one this changes.");
         await using var dbContext = CreateDbContext();
-        (await dbContext.CostingParameters.Where(c => c.ProductId == ubeCakeId).Select(c => c.LaborPercent).SingleAsync(Cancellation)).Should().Be(50m);
+        var ubeCake = await dbContext.CostingParameters.SingleAsync(c => c.ProductId == ubeCakeId, Cancellation);
+        (ubeCake.LaborPercent, ubeCake.MarkupPercent).Should().Be((50m, 65m), "its markup stays its own, not the 80% its category starts a product with");
         (await dbContext.CostingParameters.Where(c => c.ProductId == pandesalId).Select(c => c.LaborPercent).SingleAsync(Cancellation)).Should().Be(35m);
     });
 

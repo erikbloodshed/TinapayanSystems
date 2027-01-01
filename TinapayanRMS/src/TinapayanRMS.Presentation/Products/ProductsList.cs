@@ -217,7 +217,7 @@ public sealed class ProductsList : RecordList, IListTreeScreen, IDisposable
     public ScreenCommand ClearCutCommand { get; }
 
     /// <summary>
-    /// Sets the costing of the products picked in the list (or the one its menu was opened on) to Settings' costing
+    /// Sets the costing of the products picked in the list (or the one its menu was opened on), but for the markup, to Settings' costing
     /// defaults, once it's confirmed, recording a version of each one it changes (VersionedSaves.ApplyCostingAsync).
     /// </summary>
     public ScreenCommand<IReadOnlyList<Product>> ApplyCostingDefaultsCommand { get; }

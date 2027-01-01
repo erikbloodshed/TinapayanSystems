@@ -84,7 +84,7 @@ public interface IProductsListHost : IRecordListHost
     /// <summary>Remove Tags on the products picked in the list: asks which of their tags, then takes them off each at once (ProductListTags.RemoveCommand).</summary>
     ScreenCommand<IReadOnlyList<Product>> RemoveTagsCommand { get; }
 
-    /// <summary>Sets the products' costing to Settings' costing defaults, once it's confirmed.</summary>
+    /// <summary>Sets the products' costing, but for the markup, to Settings' costing defaults, once it's confirmed.</summary>
     Task ApplyCostingDefaultsAsync(IReadOnlyList<Product> products);
 
     /// <summary>Asks the Print dialog to print <paramref name="scope"/> (the screen's PrintRequests).</summary>

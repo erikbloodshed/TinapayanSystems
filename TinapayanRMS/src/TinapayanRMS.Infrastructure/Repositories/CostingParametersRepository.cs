@@ -54,15 +54,9 @@ public sealed class CostingParametersRepository(IDbContextFactory<TinapayanRMSDb
         await dbContext.SaveChangesAsync(cancellationToken);
     }
 
-    public async Task SetForProductsAsync(
-        IReadOnlyCollection<int> productIds,
-        decimal laborPercent,
-        decimal overheadPercent,
-        decimal administrativePercent,
-        decimal markupPercent,
-        CancellationToken cancellationToken)
+    public async Task SetOperatingCostsAsync(IReadOnlyCollection<int> productIds, OperatingCostPercents percents, CancellationToken cancellationToken)
     {
-        CostingRules.EnsureValidParameters(laborPercent, overheadPercent, administrativePercent, markupPercent);
+        CostingRules.EnsureValidParameters(percents.Labor, percents.Overhead, percents.Administrative, 0m);
         if (productIds.Count == 0)
         {
             return;
@@ -71,16 +65,12 @@ public sealed class CostingParametersRepository(IDbContextFactory<TinapayanRMSDb
         await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
         List<int> ids = [.. productIds.Distinct()];
         var existing = await dbContext.CostingParameters.Where(c => ids.Contains(c.ProductId)).ToDictionaryAsync(c => c.ProductId, cancellationToken);
-        var costing = new CostingParameters
-        {
-            LaborPercent = laborPercent,
-            OverheadPercent = overheadPercent,
-            AdministrativePercent = administrativePercent,
-            MarkupPercent = markupPercent,
-        };
         foreach (var productId in ids)
         {
-            CopyFields(costing, existing.GetValueOrDefault(productId) ?? dbContext.CostingParameters.Add(new CostingParameters { ProductId = productId }).Entity);
+            var row = existing.GetValueOrDefault(productId) ?? dbContext.CostingParameters.Add(new CostingParameters { ProductId = productId }).Entity;
+            row.LaborPercent = percents.Labor;
+            row.OverheadPercent = percents.Overhead;
+            row.AdministrativePercent = percents.Administrative;
         }
 
         await dbContext.SaveChangesAsync(cancellationToken);

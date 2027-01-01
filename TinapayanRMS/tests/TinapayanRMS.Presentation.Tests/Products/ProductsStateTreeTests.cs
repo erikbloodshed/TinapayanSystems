@@ -222,6 +222,9 @@ public class ProductsStateTreeTests(DatabaseFixture fixture) : PersistenceTestBa
             new CostingDefaults { LaborPercent = 35m, OverheadPercent = 25m, AdministrativePercent = 15m, MarkupPercent = 60m }, Cancellation);
         var mamonId = await SaveProductAsync("Mamon", null);
         var pandesalId = await SaveProductAsync("Pandesal", null);
+        var costings = new CostingParametersRepository(CreateDbContextFactory());
+        await costings.SetAsync(mamonId, 10m, 5m, 5m, 45m, Cancellation);
+        await costings.SetAsync(pandesalId, 10m, 5m, 5m, 50m, Cancellation);
         var state = await OpenedStateAsync(mamonId);
         string? asked = null;
         state.ConfirmDelete.RegisterHandler(interaction =>
@@ -234,15 +237,15 @@ public class ProductsStateTreeTests(DatabaseFixture fixture) : PersistenceTestBa
         await RunAsync(state.View.List.TreeMenuFor(state.View.List.ProductTree.Find(pandesalId)).Single(i => i.Header == "Apply Costing Defaults to 2 Products…"));
 
         state.ErrorMessage.Should().BeNull();
-        asked.Should().StartWith("Set the costing of Mamon and Pandesal to the costing defaults: labor 35%, overhead 25%, administrative 15% and markup 60%?");
+        asked.Should().StartWith("Set the costing of Mamon and Pandesal to the costing defaults: labor 35%, overhead 25% and administrative 15%?");
         state.SuccessMessage.Should().Be("Costing defaults applied to Mamon and Pandesal. Versions recorded.");
         await Settle.UntilAsync(state,
-            () => state.AreDetailsReady && state.Costing.EditingMarkupPercent == 60m,
-            () => $"ready={state.AreDetailsReady}, markup={state.Costing.EditingMarkupPercent}");
-        state.Costing.EditingLaborPercent.Should().Be(35m, "the product showing reads its new costing");
+            () => state.AreDetailsReady && state.Costing.EditingLaborPercent == 35m,
+            () => $"ready={state.AreDetailsReady}, labor={state.Costing.EditingLaborPercent}");
+        state.Costing.EditingMarkupPercent.Should().Be(45m, "the product showing reads its new costing, its markup its own");
         state.HasUnsavedChanges.Should().BeFalse("its new costing is how it is saved");
         await using var dbContext = CreateDbContext();
-        (await dbContext.CostingParameters.Where(c => c.ProductId == pandesalId).Select(c => c.MarkupPercent).SingleAsync(Cancellation)).Should().Be(60m);
+        (await dbContext.CostingParameters.Where(c => c.ProductId == pandesalId).Select(c => c.MarkupPercent).SingleAsync(Cancellation)).Should().Be(50m);
     });
 
     [Test]

@@ -1,3 +1,4 @@
+using TinapayanRMS.ApplicationCore.Rules;
 using TinapayanRMS.Domain.Entities;
 
 namespace TinapayanRMS.ApplicationCore.Interfaces;
@@ -15,14 +16,9 @@ public interface ICostingParametersRepository
         int productId, decimal laborPercent, decimal overheadPercent, decimal administrativePercent, decimal markupPercent, CancellationToken cancellationToken);
 
     /// <summary>
-    /// <see cref="SetAsync"/> for several products at once, the same percentages for each, in one read and one save however
-    /// many there are: the Products list's Apply Costing Defaults.
+    /// The labor, overhead and administrative percentages of several products at once, the same for each, in one read and one
+    /// save however many there are: the Products list's Apply Costing Defaults. Each keeps its own markup; one with no row
+    /// yet is given one, its markup none.
     /// </summary>
-    Task SetForProductsAsync(
-        IReadOnlyCollection<int> productIds,
-        decimal laborPercent,
-        decimal overheadPercent,
-        decimal administrativePercent,
-        decimal markupPercent,
-        CancellationToken cancellationToken);
+    Task SetOperatingCostsAsync(IReadOnlyCollection<int> productIds, OperatingCostPercents percents, CancellationToken cancellationToken);
 }
