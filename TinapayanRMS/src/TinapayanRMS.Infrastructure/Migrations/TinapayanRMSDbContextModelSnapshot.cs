@@ -16,7 +16,7 @@ partial class TinapayanRMSDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20270101013448_StagesToFolders";
+    public override string LastMigrationId => "20270101135512_BusinessNameAndAddress";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -435,6 +435,18 @@ partial class TinapayanRMSDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("integer")
                     .HasColumnName("id");
 
+                b.Property<string>("BusinessAddress")
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)")
+                    .HasColumnName("business_address")
+                    .UseCollation("case_insensitive");
+
+                b.Property<string>("BusinessName")
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)")
+                    .HasColumnName("business_name")
+                    .UseCollation("case_insensitive");
+
                 b.Property<string>("FooterNote")
                     .HasMaxLength(150)
                     .HasColumnType("character varying(150)")
@@ -484,18 +496,6 @@ partial class TinapayanRMSDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(20)
                     .HasColumnType("character varying(20)")
                     .HasColumnName("paper_size");
-
-                b.Property<string>("ShopAddress")
-                    .HasMaxLength(200)
-                    .HasColumnType("character varying(200)")
-                    .HasColumnName("shop_address")
-                    .UseCollation("case_insensitive");
-
-                b.Property<string>("ShopName")
-                    .HasMaxLength(100)
-                    .HasColumnType("character varying(100)")
-                    .HasColumnName("shop_name")
-                    .UseCollation("case_insensitive");
 
                 b.Property<string>("TypeSize")
                     .IsRequired()

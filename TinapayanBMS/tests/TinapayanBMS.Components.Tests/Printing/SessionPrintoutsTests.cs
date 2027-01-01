@@ -62,7 +62,7 @@ public class SessionPrintoutsTests
         await using var context = AppServices.NewContext();
         context.Services.GetRequiredService<PrintPage>().Use(new PrintSettings
         {
-            PaperSize = PaperSize.Letter, Margins = PageMargins.Narrow, ShopName = "Tinapayan Festival Bakeshoppe", FooterNote = "Weigh twice",
+            PaperSize = PaperSize.Letter, Margins = PageMargins.Narrow, BusinessName = "Tinapayan Festival Bakeshoppe", FooterNote = "Weigh twice",
         });
 
         var sheet = context.Render<WeighingSheet>(parameters => parameters.Add(p => p.Session, Session(1m)));

@@ -21,7 +21,7 @@ public sealed class PrintSettingsRepository(IDbContextFactory<TinapayanMMSDbCont
         var tidied = new PrintSettings
         {
             PaperSize = settings.PaperSize, Orientation = settings.Orientation, Margins = settings.Margins, TypeSize = settings.TypeSize,
-            ShopName = PrintRules.Tidy(settings.ShopName), ShopAddress = PrintRules.Tidy(settings.ShopAddress),
+            BusinessName = PrintRules.Tidy(settings.BusinessName), BusinessAddress = PrintRules.Tidy(settings.BusinessAddress),
             FooterNote = PrintRules.Tidy(settings.FooterNote), Logo = settings.Logo, LogoContentType = settings.LogoContentType,
         };
         PrintRules.EnsureValid(tidied);

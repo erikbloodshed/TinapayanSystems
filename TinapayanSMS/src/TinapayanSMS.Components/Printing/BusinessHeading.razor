@@ -9,11 +9,11 @@
             <img class="print-business-logo" src="@logo" alt="" />
         }
         <div class="print-business-text">
-            @if (PageSetup.Settings.ShopName is { } name)
+            @if (PageSetup.Settings.BusinessName is { } name)
             {
                 <div class="print-business-name">@name</div>
             }
-            @if (PageSetup.Settings.ShopAddress is { } address)
+            @if (PageSetup.Settings.BusinessAddress is { } address)
             {
                 <div class="print-business-address">@address</div>
             }

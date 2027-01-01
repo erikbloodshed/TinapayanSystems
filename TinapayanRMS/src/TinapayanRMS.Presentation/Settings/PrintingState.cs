@@ -102,18 +102,18 @@ public sealed class PrintingState : SettingsFormState
         }
     }
 
-    private string? _editingShopName;
-    public string? EditingShopName
+    private string? _editingBusinessName;
+    public string? EditingBusinessName
     {
-        get => _editingShopName;
-        set => RaiseAndSetIfChanged(ref _editingShopName, value);
+        get => _editingBusinessName;
+        set => RaiseAndSetIfChanged(ref _editingBusinessName, value);
     }
 
-    private string? _editingShopAddress;
-    public string? EditingShopAddress
+    private string? _editingBusinessAddress;
+    public string? EditingBusinessAddress
     {
-        get => _editingShopAddress;
-        set => RaiseAndSetIfChanged(ref _editingShopAddress, value);
+        get => _editingBusinessAddress;
+        set => RaiseAndSetIfChanged(ref _editingBusinessAddress, value);
     }
 
     private string? _editingFooterNote;
@@ -210,7 +210,7 @@ public sealed class PrintingState : SettingsFormState
     }
 
     protected override object Fields =>
-        (EditingPaperSize, EditingOrientation, EditingMargins, Typed(EditingShopName), Typed(EditingShopAddress), Typed(EditingFooterNote), EditingLogo,
+        (EditingPaperSize, EditingOrientation, EditingMargins, Typed(EditingBusinessName), Typed(EditingBusinessAddress), Typed(EditingFooterNote), EditingLogo,
             EditingTypeSize, PrintsUnitCosts, PrintsPercentages, PrintsFigures, PrintsPriceComparison);
 
     protected override async Task ReadAsync()
@@ -219,8 +219,8 @@ public sealed class PrintingState : SettingsFormState
         EditingPaperSize = settings.PaperSize;
         EditingOrientation = settings.Orientation;
         EditingMargins = settings.Margins;
-        EditingShopName = settings.ShopName;
-        EditingShopAddress = settings.ShopAddress;
+        EditingBusinessName = settings.BusinessName;
+        EditingBusinessAddress = settings.BusinessAddress;
         EditingFooterNote = settings.FooterNote;
         EditingLogo = settings.Logo is { } logo ? (logo, settings.LogoContentType!) : null;
         EditingTypeSize = settings.TypeSize;
@@ -238,7 +238,7 @@ public sealed class PrintingState : SettingsFormState
     }
 
     protected override void ShowAsKept() =>
-        (EditingShopName, EditingShopAddress, EditingFooterNote) = (_kept!.ShopName, _kept.ShopAddress, _kept.FooterNote);
+        (EditingBusinessName, EditingBusinessAddress, EditingFooterNote) = (_kept!.BusinessName, _kept.BusinessAddress, _kept.FooterNote);
 
     // A box typed in and emptied again holds an empty text where nothing is kept.
     private static string Typed(string? text) => text ?? string.Empty;
@@ -248,8 +248,8 @@ public sealed class PrintingState : SettingsFormState
         PaperSize = EditingPaperSize,
         Orientation = EditingOrientation,
         Margins = EditingMargins,
-        ShopName = EditingShopName,
-        ShopAddress = EditingShopAddress,
+        BusinessName = EditingBusinessName,
+        BusinessAddress = EditingBusinessAddress,
         FooterNote = EditingFooterNote,
         Logo = EditingLogo?.Picture,
         LogoContentType = EditingLogo?.ContentType,

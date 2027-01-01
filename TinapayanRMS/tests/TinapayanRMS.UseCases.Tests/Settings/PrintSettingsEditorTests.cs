@@ -27,10 +27,10 @@ public class PrintSettingsEditorTests(DatabaseFixture fixture) : PersistenceTest
         var editor = CreateEditor();
 
         var kept = await editor.SaveAsync(
-            new PrintSettings { PaperSize = PaperSize.LongBond, ShopName = "  Tinapayan  ", FooterNote = "   " }, Cancellation);
+            new PrintSettings { PaperSize = PaperSize.LongBond, BusinessName = "  Tinapayan  ", FooterNote = "   " }, Cancellation);
 
-        (kept.PaperSize, kept.ShopName, kept.FooterNote).Should().Be((PaperSize.LongBond, "Tinapayan", (string?)null));
-        (await editor.GetAsync(Cancellation)).ShopName.Should().Be("Tinapayan");
+        (kept.PaperSize, kept.BusinessName, kept.FooterNote).Should().Be((PaperSize.LongBond, "Tinapayan", (string?)null));
+        (await editor.GetAsync(Cancellation)).BusinessName.Should().Be("Tinapayan");
     }
 
     private PrintSettingsEditor CreateEditor() => new(new PrintSettingsRepository(CreateDbContextFactory()));

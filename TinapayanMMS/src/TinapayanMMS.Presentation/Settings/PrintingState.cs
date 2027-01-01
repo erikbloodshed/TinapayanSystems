@@ -130,20 +130,20 @@ public sealed class PrintingState : SettingsFormState
         }
     }
 
-    private string? _editingShopName;
+    private string? _editingBusinessName;
 
-    public string? EditingShopName
+    public string? EditingBusinessName
     {
-        get => _editingShopName;
-        set => RaiseAndSetIfChanged(ref _editingShopName, value);
+        get => _editingBusinessName;
+        set => RaiseAndSetIfChanged(ref _editingBusinessName, value);
     }
 
-    private string? _editingShopAddress;
+    private string? _editingBusinessAddress;
 
-    public string? EditingShopAddress
+    public string? EditingBusinessAddress
     {
-        get => _editingShopAddress;
-        set => RaiseAndSetIfChanged(ref _editingShopAddress, value);
+        get => _editingBusinessAddress;
+        set => RaiseAndSetIfChanged(ref _editingBusinessAddress, value);
     }
 
     private string? _editingFooterNote;
@@ -180,7 +180,7 @@ public sealed class PrintingState : SettingsFormState
     }
 
     protected override object Fields =>
-        (EditingPaperSize, EditingOrientation, EditingMargins, Typed(EditingShopName), Typed(EditingShopAddress), Typed(EditingFooterNote), EditingLogo,
+        (EditingPaperSize, EditingOrientation, EditingMargins, Typed(EditingBusinessName), Typed(EditingBusinessAddress), Typed(EditingFooterNote), EditingLogo,
             EditingTypeSize);
 
     protected override async Task ReadAsync() => Show(await _editor.GetAsync(CancellationToken.None));
@@ -199,7 +199,7 @@ public sealed class PrintingState : SettingsFormState
     private static string Typed(string? text) => text ?? string.Empty;
 
     private PrintSettingsDetail Editing => new(
-        EditingPaperSize, EditingOrientation, EditingMargins, EditingShopName, EditingShopAddress, EditingLogo?.Picture, EditingLogo?.ContentType,
+        EditingPaperSize, EditingOrientation, EditingMargins, EditingBusinessName, EditingBusinessAddress, EditingLogo?.Picture, EditingLogo?.ContentType,
         EditingFooterNote, EditingTypeSize);
 
     private void Show(PrintSettingsDetail settings)
@@ -207,8 +207,8 @@ public sealed class PrintingState : SettingsFormState
         EditingPaperSize = settings.PaperSize;
         EditingOrientation = settings.Orientation;
         EditingMargins = settings.Margins;
-        EditingShopName = settings.ShopName;
-        EditingShopAddress = settings.ShopAddress;
+        EditingBusinessName = settings.BusinessName;
+        EditingBusinessAddress = settings.BusinessAddress;
         EditingFooterNote = settings.FooterNote;
         EditingLogo = settings.Logo is { } logo ? (logo, settings.LogoContentType!) : null;
         EditingTypeSize = settings.TypeSize;

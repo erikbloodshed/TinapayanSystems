@@ -52,7 +52,7 @@ internal static class Columns
         [typeof(AccessSettings)] = ["id", "password_hash", "password_salt", "password_iterations", "password_changed_at", "auto_lock_minutes"],
         [typeof(PrintSettings)] =
         [
-            "id", "paper_size", "orientation", "margins", "shop_name", "shop_address", "logo", "logo_content_type", "footer_note",
+            "id", "paper_size", "orientation", "margins", "business_name", "business_address", "logo", "logo_content_type", "footer_note",
             "type_size", "omit_unit_costs", "omit_percentages", "omit_figures", "omit_price_comparison",
         ],
         [typeof(PackagingLink)] = ["id", "product_id", "linked_product_id", "linked_sub_recipe_id", "is_bulk"],

@@ -37,7 +37,7 @@ public class PrintDocumentPageTests
         await using var context = AppServices.NewContext();
         context.Services.GetRequiredService<PrintPage>().Use(new PrintSettings
         {
-            ShopName = "Tinapayan Festival Bakeshoppe", ShopAddress = "Poblacion, Tagum City",
+            BusinessName = "Tinapayan Festival Bakeshoppe", BusinessAddress = "Poblacion, Tagum City",
             Logo = [0x89, 0x50, 0x4E, 0x47], LogoContentType = "image/png",
             FooterNote = "For \"internal\" use only", TypeSize = PrintTypeSize.Large,
         });

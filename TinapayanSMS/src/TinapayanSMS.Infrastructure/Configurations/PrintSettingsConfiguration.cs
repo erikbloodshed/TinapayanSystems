@@ -26,8 +26,8 @@ public sealed class PrintSettingsConfiguration : IEntityTypeConfiguration<PrintS
             .IsRequired()
             .HasDefaultValue(PrintTypeSize.Normal);
 
-        builder.Property(s => s.ShopName).HasMaxLength(PrintRules.MaxShopNameLength);
-        builder.Property(s => s.ShopAddress).HasMaxLength(PrintRules.MaxShopAddressLength);
+        builder.Property(s => s.BusinessName).HasMaxLength(PrintRules.MaxBusinessNameLength);
+        builder.Property(s => s.BusinessAddress).HasMaxLength(PrintRules.MaxBusinessAddressLength);
         builder.Property(s => s.FooterNote).HasMaxLength(PrintRules.MaxFooterNoteLength);
         builder.Property(s => s.LogoContentType).HasMaxLength(30);
 

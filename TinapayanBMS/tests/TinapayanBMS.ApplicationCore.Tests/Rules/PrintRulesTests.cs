@@ -80,7 +80,7 @@ public class PrintRulesTests
         PrintRules.Tidy("   ").Should().BeNull();
         PrintRules.Tidy(null).Should().BeNull();
 
-        var name = () => PrintRules.EnsureValid(new PrintSettings { ShopName = new string('a', 101) });
+        var name = () => PrintRules.EnsureValid(new PrintSettings { BusinessName = new string('a', 101) });
         var note = () => PrintRules.EnsureValid(new PrintSettings { FooterNote = new string('a', 151) });
 
         name.Should().Throw<BusinessRuleException>().WithMessage("The business's name can be at most 100 characters.");

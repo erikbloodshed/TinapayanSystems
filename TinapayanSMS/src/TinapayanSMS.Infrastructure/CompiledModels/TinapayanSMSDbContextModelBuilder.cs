@@ -12,7 +12,7 @@ namespace TinapayanSMS.Infrastructure.CompiledModels;
 public partial class TinapayanSMSDbContextModel
 {
     private TinapayanSMSDbContextModel()
-        : base(skipDetectChanges: false, modelId: new Guid("a7b0b2ce-59f9-45b9-b420-5e891b7b24c1"), entityTypeCount: 11)
+        : base(skipDetectChanges: false, modelId: new Guid("ab17831d-7d36-47e2-bb67-d47a07b59fc9"), entityTypeCount: 11)
     {
     }
 
@@ -51,7 +51,7 @@ public partial class TinapayanSMSDbContextModel
 
         AddAnnotation("Npgsql:CollationDefinition:case_insensitive", "und-u-ks-level2,und-u-ks-level2,icu,False");
         AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn);
-        AddAnnotation("ProductVersion", "11.0.0");
+        AddAnnotation("ProductVersion", "11.0.1");
         AddAnnotation("Relational:MaxIdentifierLength", 63);
     }
 }

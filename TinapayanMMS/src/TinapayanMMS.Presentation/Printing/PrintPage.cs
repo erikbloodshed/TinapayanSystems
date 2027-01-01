@@ -45,8 +45,8 @@ public sealed class PrintPage(IPrintSettingsEditor settings)
         ArgumentNullException.ThrowIfNull(detail);
         Settings = new PrintSettings
         {
-            PaperSize = detail.PaperSize, Orientation = detail.Orientation, Margins = detail.Margins, ShopName = detail.ShopName,
-            ShopAddress = detail.ShopAddress, Logo = detail.Logo, LogoContentType = detail.LogoContentType, FooterNote = detail.FooterNote,
+            PaperSize = detail.PaperSize, Orientation = detail.Orientation, Margins = detail.Margins, BusinessName = detail.BusinessName,
+            BusinessAddress = detail.BusinessAddress, Logo = detail.Logo, LogoContentType = detail.LogoContentType, FooterNote = detail.FooterNote,
             TypeSize = detail.TypeSize,
         };
     }

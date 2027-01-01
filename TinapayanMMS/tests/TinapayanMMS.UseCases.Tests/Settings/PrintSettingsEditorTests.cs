@@ -31,15 +31,15 @@ public class PrintSettingsEditorTests(DatabaseFixture fixture) : PersistenceTest
         var after = await UseCase<IPrintSettingsEditor>(clerk).GetAsync(Cancellation);
         var clerkSaving = () => UseCase<IPrintSettingsEditor>(clerk).SaveAsync(after, Cancellation);
         var notAPicture = () => editor.SaveAsync(after with { Logo = [1, 2, 3], LogoContentType = "image/png" }, Cancellation);
-        var tooLong = () => editor.SaveAsync(after with { ShopName = new string('x', PrintRules.MaxShopNameLength + 1) }, Cancellation);
+        var tooLong = () => editor.SaveAsync(after with { BusinessName = new string('x', PrintRules.MaxBusinessNameLength + 1) }, Cancellation);
 
-        (before.PaperSize, before.Orientation, before.Margins, before.ShopName, before.Logo).Should().Be((PaperSize.A4, PaperOrientation.Portrait, PageMargins.Normal, (string?)null, (byte[]?)null));
-        (after.PaperSize, after.Orientation, after.Margins, after.ShopName, after.ShopAddress, after.FooterNote, after.TypeSize)
+        (before.PaperSize, before.Orientation, before.Margins, before.BusinessName, before.Logo).Should().Be((PaperSize.A4, PaperOrientation.Portrait, PageMargins.Normal, (string?)null, (byte[]?)null));
+        (after.PaperSize, after.Orientation, after.Margins, after.BusinessName, after.BusinessAddress, after.FooterNote, after.TypeSize)
             .Should().Be((PaperSize.LongBond, PaperOrientation.Landscape, PageMargins.Narrow, "Tinapayan Stores", (string?)null, "Internal", PrintTypeSize.Large));
         after.Logo.Should().Equal(Png);
         await clerkSaving.Should().ThrowAsync<NoRightException>();
         await notAPicture.Should().ThrowAsync<BusinessRuleException>().WithMessage("A logo must be a PNG or JPEG picture.");
-        await tooLong.Should().ThrowAsync<BusinessRuleException>().WithMessage($"The business's name can be at most {PrintRules.MaxShopNameLength} characters.");
+        await tooLong.Should().ThrowAsync<BusinessRuleException>().WithMessage($"The business's name can be at most {PrintRules.MaxBusinessNameLength} characters.");
         keeper.GetRequiredService<RecordedChanges>().Published.Should().Equal((ChangeArea.PrintSettings, 1L));
     }
 }

@@ -1080,7 +1080,7 @@ A composite product's clone or variant is a composite too, holding the same prod
 
 The History tab keeps a product's earlier versions, so you can see how its recipe and price changed and go back to an old one. It is shown for saved products only.
 
-**When a version is recorded.** Each **Save** that changes the product's recipe, packaging, costing percentages, Quantity Required or Current Price records a version. A Save that only renames the product, or changes its description or category, does not. Nor does a change in what its materials cost: that is what the **Today** columns show. Nor does a change in the business's VAT or wastage (Settings, or the product's category), but when one has changed between two versions, their list of changes ends with it, such as *VAT % (Settings): 12 → 10*, since it moves the price too. The first time you save a product that has no versions yet, two are recorded: how it was before ("Before version history began") and how it is now.
+**When a version is recorded.** Each **Save** that changes the product's recipe, packaging, costing percentages, Quantity Required or Current Price records a version. A Save that only renames the product, or changes its description or category, does not. Nor does a change in what its materials cost: that is what the **Current** columns show. Nor does a change in the business's VAT or wastage (Settings, or the product's category), but when one has changed between two versions, their list of changes ends with it, such as *VAT % (Settings): 12 → 10*, since it moves the price too. The first time you save a product that has no versions yet, two are recorded: how it was before ("Before version history began") and how it is now.
 
 **Changes made from somewhere else are recorded too**, with a note that says where they came from:
 
@@ -1099,7 +1099,7 @@ The History tab keeps a product's earlier versions, so you can see how its recip
 | Note | Anything you want to remember about it, such as "Cheaper butter". Click the cell and type; it is saved when you leave the cell, up to 200 characters. |
 | Previous Base Cost, Previous Suggested Price | What the product cost, and the price it calculated, when it was saved. |
 | Current Base Cost, Current Suggested Price | The same recipe at what its materials cost now. |
-| Current Price | The price you charged then. |
+| Previous Price | The selling price when it was saved. |
 
 The figures follow the screen's buffered or unbuffered costs, as the Costing tab does.
 

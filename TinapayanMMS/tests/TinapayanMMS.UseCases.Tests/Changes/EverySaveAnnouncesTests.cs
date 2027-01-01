@@ -110,7 +110,7 @@ public class EverySaveAnnouncesTests(DatabaseFixture fixture) : PersistenceTestB
         await SavesAsync<IStoresSettingsEditor>(nameof(IStoresSettingsEditor.SaveAsync), e => e.SaveAsync(
             new StoresSettingsDetail(new ReceivingFields(Sublocation: true), AllowsNegativeStock: false), Cancellation));
         var print = await Of<IPrintSettingsEditor>().GetAsync(Cancellation);
-        await SavesAsync<IPrintSettingsEditor>(nameof(IPrintSettingsEditor.SaveAsync), e => e.SaveAsync(print with { ShopName = "The business" }, Cancellation));
+        await SavesAsync<IPrintSettingsEditor>(nameof(IPrintSettingsEditor.SaveAsync), e => e.SaveAsync(print with { BusinessName = "The business" }, Cancellation));
     }
 
     private async Task<int> ItemsAsync(int kg, int chiller, int mills)

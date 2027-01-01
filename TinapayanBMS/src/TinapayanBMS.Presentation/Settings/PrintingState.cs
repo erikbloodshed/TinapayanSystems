@@ -98,18 +98,18 @@ public sealed class PrintingState : ScreenState
         }
     }
 
-    private string? _editingShopName;
-    public string? EditingShopName
+    private string? _editingBusinessName;
+    public string? EditingBusinessName
     {
-        get => _editingShopName;
-        set => RaiseAndSetIfChanged(ref _editingShopName, value);
+        get => _editingBusinessName;
+        set => RaiseAndSetIfChanged(ref _editingBusinessName, value);
     }
 
-    private string? _editingShopAddress;
-    public string? EditingShopAddress
+    private string? _editingBusinessAddress;
+    public string? EditingBusinessAddress
     {
-        get => _editingShopAddress;
-        set => RaiseAndSetIfChanged(ref _editingShopAddress, value);
+        get => _editingBusinessAddress;
+        set => RaiseAndSetIfChanged(ref _editingBusinessAddress, value);
     }
 
     private string? _editingFooterNote;
@@ -168,8 +168,8 @@ public sealed class PrintingState : ScreenState
             EditingPaperSize = settings.PaperSize;
             EditingOrientation = settings.Orientation;
             EditingMargins = settings.Margins;
-            EditingShopName = settings.ShopName;
-            EditingShopAddress = settings.ShopAddress;
+            EditingBusinessName = settings.BusinessName;
+            EditingBusinessAddress = settings.BusinessAddress;
             EditingFooterNote = settings.FooterNote;
             EditingLogo = settings.Logo is { } logo ? (logo, settings.LogoContentType!) : null;
             EditingTypeSize = settings.TypeSize;
@@ -180,8 +180,8 @@ public sealed class PrintingState : ScreenState
             // As it's kept, names tidied: what the printouts use, and what the fields show.
             await _settings.SetAsync(Editing, CancellationToken.None);
             var settings = await _settings.GetAsync(CancellationToken.None);
-            EditingShopName = settings.ShopName;
-            EditingShopAddress = settings.ShopAddress;
+            EditingBusinessName = settings.BusinessName;
+            EditingBusinessAddress = settings.BusinessAddress;
             EditingFooterNote = settings.FooterNote;
             _page.Use(settings);
             SuccessMessage = "Printing saved.";
@@ -207,8 +207,8 @@ public sealed class PrintingState : ScreenState
         PaperSize = EditingPaperSize,
         Orientation = EditingOrientation,
         Margins = EditingMargins,
-        ShopName = EditingShopName,
-        ShopAddress = EditingShopAddress,
+        BusinessName = EditingBusinessName,
+        BusinessAddress = EditingBusinessAddress,
         FooterNote = EditingFooterNote,
         Logo = EditingLogo?.Picture,
         LogoContentType = EditingLogo?.ContentType,

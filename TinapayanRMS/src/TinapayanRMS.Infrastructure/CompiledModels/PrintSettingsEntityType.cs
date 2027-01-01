@@ -34,6 +34,26 @@ public partial class PrintSettingsEntityType
         id.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
         id.AddAnnotation("Relational:ColumnName", "id");
 
+        var businessAddress = runtimeEntityType.AddProperty(
+            "BusinessAddress",
+            typeof(string),
+            propertyInfo: typeof(PrintSettings).GetProperty("BusinessAddress", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            fieldInfo: typeof(PrintSettings).GetField("<BusinessAddress>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            nullable: true,
+            maxLength: 200);
+        businessAddress.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
+        businessAddress.AddAnnotation("Relational:ColumnName", "business_address");
+
+        var businessName = runtimeEntityType.AddProperty(
+            "BusinessName",
+            typeof(string),
+            propertyInfo: typeof(PrintSettings).GetProperty("BusinessName", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            fieldInfo: typeof(PrintSettings).GetField("<BusinessName>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            nullable: true,
+            maxLength: 100);
+        businessName.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
+        businessName.AddAnnotation("Relational:ColumnName", "business_name");
+
         var footerNote = runtimeEntityType.AddProperty(
             "FooterNote",
             typeof(string),
@@ -131,26 +151,6 @@ public partial class PrintSettingsEntityType
         paperSize.SetSentinelFromProviderValue("A4");
         paperSize.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
         paperSize.AddAnnotation("Relational:ColumnName", "paper_size");
-
-        var shopAddress = runtimeEntityType.AddProperty(
-            "ShopAddress",
-            typeof(string),
-            propertyInfo: typeof(PrintSettings).GetProperty("ShopAddress", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            fieldInfo: typeof(PrintSettings).GetField("<ShopAddress>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            nullable: true,
-            maxLength: 200);
-        shopAddress.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
-        shopAddress.AddAnnotation("Relational:ColumnName", "shop_address");
-
-        var shopName = runtimeEntityType.AddProperty(
-            "ShopName",
-            typeof(string),
-            propertyInfo: typeof(PrintSettings).GetProperty("ShopName", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            fieldInfo: typeof(PrintSettings).GetField("<ShopName>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            nullable: true,
-            maxLength: 100);
-        shopName.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
-        shopName.AddAnnotation("Relational:ColumnName", "shop_name");
 
         var typeSize = runtimeEntityType.AddProperty(
             "TypeSize",

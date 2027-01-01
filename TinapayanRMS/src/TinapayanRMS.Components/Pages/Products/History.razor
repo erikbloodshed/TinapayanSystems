@@ -98,7 +98,7 @@
         FigureColumn.Money<ProductVersionRow>("Previous Suggested Price", r => r.SuggestedPriceThen),
         FigureColumn.Money<ProductVersionRow>("Current Base Cost", r => r.BaseCostToday),
         FigureColumn.Money<ProductVersionRow>("Current Suggested Price", r => r.SuggestedPriceToday),
-        FigureColumn.Money<ProductVersionRow>("Current Price", r => r.CurrentPrice),
+        FigureColumn.Money<ProductVersionRow>("Previous Price", r => r.CurrentPrice),
     ];
 
     protected override void OnInitialized() => _pick = EventCallback.Factory.Create<ProductVersionRow?>(this, row => Versions.SelectedRow = row);

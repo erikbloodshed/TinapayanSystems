@@ -66,21 +66,21 @@ public class PrintingStateTests(DatabaseFixture fixture) : PersistenceTestBase(f
     {
         var (state, page) = CreateState();
         await state.LoadCommand.ExecuteAsync();
-        state.EditingShopName = " Tinapayan Festival Bakeshoppe ";
-        state.EditingShopAddress = "Poblacion, Tagum City";
+        state.EditingBusinessName = " Tinapayan Festival Bakeshoppe ";
+        state.EditingBusinessAddress = "Poblacion, Tagum City";
         state.EditingFooterNote = "For internal use only";
         state.EditingTypeSize = PrintTypeSize.Compact;
 
         await state.SaveCommand.ExecuteAsync();
 
         state.ErrorMessage.Should().BeNull();
-        state.EditingShopName.Should().Be("Tinapayan Festival Bakeshoppe", "the field shows the name as it is kept");
-        page.Settings.ShopName.Should().Be("Tinapayan Festival Bakeshoppe");
+        state.EditingBusinessName.Should().Be("Tinapayan Festival Bakeshoppe", "the field shows the name as it is kept");
+        page.Settings.BusinessName.Should().Be("Tinapayan Festival Bakeshoppe");
         page.HasHeading.Should().BeTrue();
         page.TypeScale.Should().Be(0.9m);
         var (reloaded, _) = CreateState();
         await reloaded.LoadCommand.ExecuteAsync();
-        (reloaded.EditingShopAddress, reloaded.EditingFooterNote, reloaded.EditingTypeSize)
+        (reloaded.EditingBusinessAddress, reloaded.EditingFooterNote, reloaded.EditingTypeSize)
             .Should().Be(("Poblacion, Tagum City", "For internal use only", PrintTypeSize.Compact));
     });
 

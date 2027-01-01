@@ -49,7 +49,7 @@ public class PrintSettingsPersistenceTests(DatabaseFixture fixture) : Persistenc
     {
         var settings = await CreateRepository().GetAsync(Cancellation);
 
-        (settings.ShopName, settings.ShopAddress, settings.FooterNote, settings.Logo, settings.LogoContentType).Should().Be((null, null, null, null, null));
+        (settings.BusinessName, settings.BusinessAddress, settings.FooterNote, settings.Logo, settings.LogoContentType).Should().Be((null, null, null, null, null));
         settings.TypeSize.Should().Be(PrintTypeSize.Normal);
     }
 
@@ -59,14 +59,14 @@ public class PrintSettingsPersistenceTests(DatabaseFixture fixture) : Persistenc
         byte[] logo = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 1, 2, 3];
         await CreateRepository().SetAsync(new PrintSettings
         {
-            ShopName = "  Tinapayan Festival Bakeshoppe  ", ShopAddress = "   ", FooterNote = "For internal use only",
+            BusinessName = "  Tinapayan Festival Bakeshoppe  ", BusinessAddress = "   ", FooterNote = "For internal use only",
             Logo = logo, LogoContentType = "image/png", TypeSize = PrintTypeSize.Large,
         }, Cancellation);
 
         var settings = await CreateRepository().GetAsync(Cancellation);
 
-        settings.ShopName.Should().Be("Tinapayan Festival Bakeshoppe");
-        settings.ShopAddress.Should().BeNull("a line of spaces is no line");
+        settings.BusinessName.Should().Be("Tinapayan Festival Bakeshoppe");
+        settings.BusinessAddress.Should().BeNull("a line of spaces is no line");
         settings.FooterNote.Should().Be("For internal use only");
         settings.Logo.Should().Equal(logo);
         settings.LogoContentType.Should().Be("image/png");

@@ -21,7 +21,7 @@ public sealed class PrintSettingsRepository(IDbContextFactory<TinapayanBMSDbCont
         PrintRules.EnsureValid(new PrintSettings
         {
             PaperSize = settings.PaperSize, Orientation = settings.Orientation, Margins = settings.Margins, TypeSize = settings.TypeSize,
-            ShopName = PrintRules.Tidy(settings.ShopName), ShopAddress = PrintRules.Tidy(settings.ShopAddress),
+            BusinessName = PrintRules.Tidy(settings.BusinessName), BusinessAddress = PrintRules.Tidy(settings.BusinessAddress),
             FooterNote = PrintRules.Tidy(settings.FooterNote), Logo = settings.Logo, LogoContentType = settings.LogoContentType,
         });
 
@@ -36,8 +36,8 @@ public sealed class PrintSettingsRepository(IDbContextFactory<TinapayanBMSDbCont
         existing.PaperSize = settings.PaperSize;
         existing.Orientation = settings.Orientation;
         existing.Margins = settings.Margins;
-        existing.ShopName = PrintRules.Tidy(settings.ShopName);
-        existing.ShopAddress = PrintRules.Tidy(settings.ShopAddress);
+        existing.BusinessName = PrintRules.Tidy(settings.BusinessName);
+        existing.BusinessAddress = PrintRules.Tidy(settings.BusinessAddress);
         existing.FooterNote = PrintRules.Tidy(settings.FooterNote);
         existing.Logo = settings.Logo;
         existing.LogoContentType = settings.LogoContentType;

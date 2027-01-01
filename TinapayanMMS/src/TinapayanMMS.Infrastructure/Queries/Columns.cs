@@ -22,7 +22,7 @@ internal static class Columns
         [typeof(Department)] = ["id", "name", "is_active"],
         [typeof(StoresSettings)] = ["id", "receives_sublocation", "allows_negative_stock"],
         [typeof(TaxingScheme)] = ["id", "name", "tax_name", "rate", "is_active"],
-        [typeof(PrintSettings)] = ["id", "paper_size", "orientation", "margins", "shop_name", "shop_address", "logo", "logo_content_type", "footer_note", "type_size"],
+        [typeof(PrintSettings)] = ["id", "paper_size", "orientation", "margins", "business_name", "business_address", "logo", "logo_content_type", "footer_note", "type_size"],
         [typeof(Item)] = ["id", "name", "description", "category_id", "standard_unit_id", "purchasing_unit_id", "purchasing_factor", "issuing_unit_id", "issuing_factor", "counts_in", "reorder_point", "reorder_quantity", "preferred_supplier_id", "last_supplier_id", "default_location_id", "default_sublocation", "remarks", "is_active", "rms_material_id", "updated_at", "inventory_type"],
         [typeof(ItemUnitChange)] = ["id", "item_id", "from_unit_id", "to_unit_id", "per_old", "changed_at", "changed_by_user_id"],
         [typeof(SupplierItem)] = ["id", "item_id", "supplier_id", "last_price", "priced_on", "imported_price", "imported_on", "imported_priced_on", "imported_after_line_id", "imported_repeats_line_id"],

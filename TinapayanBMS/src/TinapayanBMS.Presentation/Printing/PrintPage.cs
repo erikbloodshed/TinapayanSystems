@@ -39,7 +39,7 @@ public sealed class PrintPage(IPrintSettingsRepository settings)
     public string? LogoSource { get; private set; }
 
     /// <summary>Whether a printout's parts start with the business's heading: a name, an address line or a logo.</summary>
-    public bool HasHeading => Settings.ShopName is not null || Settings.ShopAddress is not null || Settings.Logo is not null;
+    public bool HasHeading => Settings.BusinessName is not null || Settings.BusinessAddress is not null || Settings.Logo is not null;
 
     public async Task RefreshAsync(CancellationToken cancellationToken) =>
         Settings = await settings.GetAsync(cancellationToken);

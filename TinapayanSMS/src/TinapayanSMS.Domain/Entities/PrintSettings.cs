@@ -22,10 +22,10 @@ public sealed class PrintSettings
     public PageMargins Margins { get; set; } = PageMargins.Normal;
 
     /// <summary>The business's name, at the top of each part of a printout; null for no heading.</summary>
-    public string? ShopName { get; set; }
+    public string? BusinessName { get; set; }
 
     /// <summary>A line under the name: an address, a phone number; null for none.</summary>
-    public string? ShopAddress { get; set; }
+    public string? BusinessAddress { get; set; }
 
     /// <summary>The logo beside the heading, a PNG or JPEG picture of at most PrintRules.MaxLogoBytes; null for none.</summary>
     public byte[]? Logo { get; set; }

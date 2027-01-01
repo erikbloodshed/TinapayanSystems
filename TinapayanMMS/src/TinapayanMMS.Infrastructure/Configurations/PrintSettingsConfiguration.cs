@@ -16,8 +16,8 @@ public sealed class PrintSettingsConfiguration : IEntityTypeConfiguration<PrintS
         builder.Property(s => s.Orientation).HasConversion<string>().HasMaxLength(20).IsRequired();
         builder.Property(s => s.Margins).HasConversion<string>().HasMaxLength(20).IsRequired();
         builder.Property(s => s.TypeSize).HasConversion<string>().HasMaxLength(20).IsRequired();
-        builder.Property(s => s.ShopName).HasMaxLength(PrintRules.MaxShopNameLength);
-        builder.Property(s => s.ShopAddress).HasMaxLength(PrintRules.MaxShopAddressLength);
+        builder.Property(s => s.BusinessName).HasMaxLength(PrintRules.MaxBusinessNameLength);
+        builder.Property(s => s.BusinessAddress).HasMaxLength(PrintRules.MaxBusinessAddressLength);
         builder.Property(s => s.FooterNote).HasMaxLength(PrintRules.MaxFooterNoteLength);
         builder.Property(s => s.LogoContentType).HasMaxLength(30);
         builder.ToTable(t =>

@@ -44,8 +44,8 @@ public static class PrintRules
         return new(paper.Width - 2 * margins.Side, paper.Height - margins.Top - margins.Bottom);
     }
 
-    public const int MaxShopNameLength = 100;
-    public const int MaxShopAddressLength = 200;
+    public const int MaxBusinessNameLength = 100;
+    public const int MaxBusinessAddressLength = 200;
     public const int MaxFooterNoteLength = 150;
 
     /// <summary>The largest logo kept: half a megabyte, many times what a logo printed 16 mm tall needs.</summary>
@@ -103,8 +103,8 @@ public static class PrintRules
             throw new BusinessRuleException("Choose portrait or landscape.");
         }
 
-        EnsureAtMost(settings.ShopName, MaxShopNameLength, "The business's name");
-        EnsureAtMost(settings.ShopAddress, MaxShopAddressLength, "The address line");
+        EnsureAtMost(settings.BusinessName, MaxBusinessNameLength, "The business's name");
+        EnsureAtMost(settings.BusinessAddress, MaxBusinessAddressLength, "The address line");
         EnsureAtMost(settings.FooterNote, MaxFooterNoteLength, "The note at the foot of each page");
 
         if (settings.Logo is { } logo)

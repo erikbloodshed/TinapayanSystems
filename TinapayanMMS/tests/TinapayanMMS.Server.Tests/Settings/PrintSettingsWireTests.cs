@@ -27,7 +27,7 @@ public class PrintSettingsWireTests(DatabaseFixture fixture) : WireTestBase(fixt
             Cancellation);
         var read = await On<IPrintSettingsEditor>(store).GetAsync(Cancellation);
 
-        (read.PaperSize, read.Margins, read.ShopName, read.ShopAddress, read.LogoContentType, read.TypeSize)
+        (read.PaperSize, read.Margins, read.BusinessName, read.BusinessAddress, read.LogoContentType, read.TypeSize)
             .Should().Be((PaperSize.Letter, PageMargins.Wide, "Tinapayan Stores", "Pasig City", "image/jpeg", PrintTypeSize.Compact));
         read.Logo.Should().Equal(jpeg);
     }
