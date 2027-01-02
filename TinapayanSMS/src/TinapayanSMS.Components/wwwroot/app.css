@@ -42,7 +42,7 @@
 /* ---- The Vim keys (Settings → Keyboard; wwwroot/vim.js). ---- */
 
 .order-check.warning .order-check-outcome {
-    color: var(--color-warning, #df8e1d);
+    color: var(--warning-foreground);
 }
 
 .order-lines {
@@ -229,7 +229,7 @@ td.cell-check {
 }
 
 .production-table .production-short {
-    color: var(--color-warning, #df8e1d);
+    color: var(--warning-foreground);
 }
 
 /* A picker's item with a note on its right: a product's Category list, with the code each category would give it. */

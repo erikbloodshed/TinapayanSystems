@@ -441,7 +441,7 @@
 
 /* The store price's markup when it earns less than the Markup Metric, though it covers the base cost. */
 .price-comparison .figure-warning {
-    color: #df8e1d; /* Latte Yellow */
+    color: var(--warning-foreground);
 }
 
 .cost-summary {
@@ -563,12 +563,12 @@
 
 /* The header's Markup % when the current price earns less than the Markup Metric, though it covers the base cost. */
 .figure-value.figure-warning {
-    color: #df8e1d; /* Latte Yellow */
+    color: var(--warning-foreground);
 }
 
 /* The Products list's flag on a product whose current price earns less than its target markup. */
 .tree-flag {
-    color: #df8e1d; /* Latte Yellow */
+    color: var(--warning-foreground);
     font-size: 12px;
     margin-left: 4px;
 }

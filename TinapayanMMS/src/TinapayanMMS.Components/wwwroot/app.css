@@ -689,10 +689,9 @@ textarea.e-input::placeholder,
     color: var(--muted-foreground);
 }
 
-/* What needs a second look: a count short, a place away from where it's issued from, a line not fully picked. Catppuccin
-   Latte's Peach. */
+/* What needs a second look: a count short, a place away from where it's issued from, a line not fully picked. */
 .warn-text {
-    color: #fe640b;
+    color: var(--warning-foreground);
 }
 
 /* An item's Inventory Type beside its category: wide enough for "Non-stocked", as the category takes the rest. */

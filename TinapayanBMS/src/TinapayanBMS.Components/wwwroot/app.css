@@ -125,7 +125,7 @@
 
 .order-check.needs-qa .order-check-outcome,
 .order-check.warning .order-check-outcome {
-    color: var(--color-warning, #df8e1d);
+    color: var(--warning-foreground);
 }
 
 .order-lines {

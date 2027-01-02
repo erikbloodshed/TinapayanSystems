@@ -292,7 +292,7 @@ Select the dates, **From** and **To** (or **Today**, **Tomorrow**, **This Month*
 What to make: every order confirmed (or already handed over) that is needed on the days selected, added up product by product. Select **Production**, then **Tomorrow** (or the days you want).
 
 - Each day has its own list. Each product shows its **Ordered** total in bold, with the orders behind it listed under it: the order's number, customer, when it is needed (**Any time** if no time was given), pickup or delivery, and how many. An order already handed over says so.
-- **Produced**: type how many have been made so far, and leave the box (**Tab**). It is kept at once, for every computer. **Remaining** shows what is left, in orange; **Done** once it is all made, and **+20 extra** when more was made than ordered. As more comes out, type the new total made over it (300, then 500), not just the new batch.
+- **Produced**: type how many have been made so far, and leave the box (**Tab**). It is kept at once, for every computer. **Remaining** shows what is left, in amber; **Done** once it is all made, and **+20 extra** when more was made than ordered. As more comes out, type the new total made over it (300, then 500), not just the new batch.
 - If someone on another computer typed a product's count after you ran the report, yours is not saved: the report shows theirs, and you can enter yours again if it is still correct.
 - Products that are not made in the business (those with no TinapayanRMS product, such as a drink purchased in) are listed after the rest under **Not made in-house**, so nothing ordered is missed, with nothing to count.
 - An order cancelled after its products were made drops out of the total, and what was made for it shows as extra.

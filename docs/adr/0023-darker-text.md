@@ -2,7 +2,8 @@
 
 Accepted 2027-01-02, the owner: "The ui's text seems straining to the eyes. Scour the web and suggest light ui themes that have a much
 darker text than the one we currently use." Of the five shown beside the current one, they took the one recommended, Tailwind's, and:
-"don't leave buttons and printouts". Replaces [ADR 0019](0019-white-cards-on-a-light-grey-page.md)'s "the text stays Catppuccin Latte's".
+"don't leave buttons and printouts". The same day: "darken the amber warnings too". Replaces
+[ADR 0019](0019-white-cards-on-a-light-grey-page.md)'s "the text stays Catppuccin Latte's".
 
 ## Why
 
@@ -29,7 +30,10 @@ TinapayanRMS's Sapphire, 2.9:1 on TinapayanSMS's Teal, 3.7:1 on TinapayanBMS's B
   quarter of black (`#187788`, 5.2:1) and TinapayanSMS's Teal with a fifth (`#12757b`, 5.5:1). Blue (4.9:1) and Mauve (5.4:1)
   stay. The accents' tints stay, as the text on them is dark.
 - **A printout has the same grays**, written out in each app's `print.css` and `PrintDocument`, as a printed page has no theme.
-- **The surfaces, the borders, the tables' greys and the status colours stay** as ADR 0019 has them.
+- **A warning's text or icon is the deep amber** the notices had already (`--warning-foreground`, `#915c13`: 5.6:1 on white, 5.0:1 on a
+  table's grey), where it was Latte's Yellow (`#df8e1d`, 2.6:1) or, in TinapayanMMS, its Peach (`#fe640b`, 3.0:1). Yellow stays for a
+  warning's border.
+- **The surfaces, the borders, the tables' greys and the other status colours stay** as ADR 0019 has them.
 
 ## Turned down
 

@@ -873,7 +873,7 @@ html, body {
 
 .glyph.confirm-glyph {
     font-size: 24px;
-    color: #df8e1d; /* Latte Yellow */
+    color: var(--warning-foreground);
 }
 
 /* "Save the changes to Pandesal?", then a blank line, then what each answer does. */
@@ -920,7 +920,7 @@ html, body {
 }
 
 .app-banner .glyph {
-    color: #df8e1d;
+    color: var(--warning-foreground);
     font-size: 16px;
 }
 
@@ -1014,7 +1014,7 @@ html, body {
 }
 
 .screen-error .glyph.screen-error-glyph {
-    color: #df8e1d;
+    color: var(--warning-foreground);
     font-size: 20px;
 }
 
