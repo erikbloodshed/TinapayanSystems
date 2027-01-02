@@ -45,7 +45,7 @@ public sealed record SettingsEntry(SettingsGroup Group, IReadOnlyList<SettingsPa
     public bool HasTabs => Pages.Count > 1;
 }
 
-/// <summary>Who a page's settings are for, as its heading says.</summary>
+/// <summary>Who a page's settings are for, as its heading says where that isn't everyone.</summary>
 public enum SettingsReach
 {
     /// <summary>Kept with the data: every PC.</summary>

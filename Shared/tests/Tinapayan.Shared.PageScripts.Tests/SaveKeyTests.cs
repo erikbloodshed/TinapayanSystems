@@ -50,6 +50,32 @@ public sealed class SaveKeyTests(EdgeBrowser edge)
     }
 
     [Test]
+    public async Task It_finds_the_Save_of_a_settings_page_whose_bar_is_out_of_sight_until_the_box_is_left()
+    {
+        await using var page = await OpenAsync(
+            """
+            <span id="vim-mode" hidden></span>
+            <input id="name" type="text">
+            <div class="settings-save-bar nothing-to-save"><button class="save-key save-one">Save</button></div>
+            """,
+            "save-one");
+        await page.AddStylesAsync();
+        (await page.EvaluateAsync<double>("document.querySelector('.settings-save-bar').getBoundingClientRect().height")).Should().Be(0);
+        await page.EvaluateAsync(
+            """
+            () => document.getElementById("name").addEventListener("change",
+                () => document.querySelector(".settings-save-bar").classList.remove("nothing-to-save"))
+            """);
+        await page.Page.ClickAsync("#name");
+        await page.Keyboard.TypeAsync("Ube");
+
+        await page.Keyboard.PressAsync("Control+s");
+
+        await page.Page.WaitForFunctionAsync("() => window.dotNetCalls.length > 0");
+        (await page.CallsAsync()).Should().Equal("save-one");
+    }
+
+    [Test]
     public async Task With_the_cursor_nowhere_it_saves_too()
     {
         await using var page = await OpenAsync(OneSave, "save-one");

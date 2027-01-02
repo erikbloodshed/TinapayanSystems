@@ -52,7 +52,7 @@ public class SettingsDialogTests
 
         foreach (var (page, text) in new (SettingsPage, string)[]
                  {
-                     (SettingsPages.Company, "Company Details"),
+                     (SettingsPages.Company, "Company Name"),
                      (SettingsPages.Costing, "Every Product's Price"),
                      (SettingsPages.Printing, "On Each Printout"),
                      (SettingsPages.Keyboard, "Vim keys"),

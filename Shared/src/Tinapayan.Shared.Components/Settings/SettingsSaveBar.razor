@@ -1,9 +1,10 @@
 @implements IDisposable
 @inject SettingsSections Sections
 
-@* A settings page's one Save and one Discard, at its foot however long the page is, usable while something on it has changed.
+@* A settings page's one Save and one Discard, at its foot however long the page is, on show while there's something to save or a
+   save is under way (base.css says why it's only out of sight meanwhile).
    Drawing it is what has the page asked about before it's left (SettingsSections.Hold). *@
-<div class="settings-save-bar @(Form.HasUnsavedChanges ? "has-changes" : null)">
+<div class="settings-save-bar @(Form.HasUnsavedChanges ? "has-changes" : IsNeeded ? null : "nothing-to-save")">
     <span class="settings-save-state" role="status">@(Form.HasUnsavedChanges ? "Unsaved changes" : null)</span>
     <CommandButton Command="Form.DiscardCommand" Icon="AppIcon.Cancel" Label="Discard" />
     <SaveButton Command="Form.SaveCommand" Label="@SaveLabel" Tooltip="@SaveTooltip" />
@@ -18,6 +19,9 @@
 
     /// <summary>What Save does, where it does more than save.</summary>
     [Parameter] public string? SaveTooltip { get; set; }
+
+    // A page can have something to save with nothing changed: a name not kept yet, or a connection to test.
+    private bool IsNeeded => Form.SaveCommand.CanExecute() || Form.DiscardCommand.CanExecute() || Form.SaveCommand.IsRunning;
 
     protected override void OnInitialized() => _held = Sections.Hold(Form);
 

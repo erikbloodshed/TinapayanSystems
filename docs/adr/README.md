@@ -28,4 +28,4 @@ decisions are in its folder's `docs/adr/` (TinapayanRMS and TinapayanMMS have th
 | [0021](0021-formal-business-wording.md) | Formal business wording: "the business", never "the shop" | Accepted 2027-01-01 |
 | [0022](0022-the-company-has-a-page-of-its-own.md) | The company's name, address and logo have a Settings page of their own | Accepted 2027-01-01 |
 | [0023](0023-darker-text.md) | Darker text: the theme's own grays, and white on a button in the accent | Accepted 2027-01-02 |
-| [0024](0024-settings-entries-with-tabs.md) | Settings' pages are tabs of fewer entries | Accepted 2027-01-02 |
+| [0024](0024-settings-entries-with-tabs.md) | Settings' pages are tabs of fewer entries, on one white sheet | Accepted 2027-01-02 |

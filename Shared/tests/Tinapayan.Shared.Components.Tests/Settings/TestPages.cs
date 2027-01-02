@@ -11,7 +11,7 @@ internal static class TestPages
 {
     private static readonly SettingsGroup Pricing = new("Pricing", AppIcon.Calculate);
 
-    public static SettingsPage Rates { get; } = new("Rates", Pricing, typeof(RatesPage), "What everything is priced with.", SettingsReach.Everyone)
+    public static SettingsPage Rates { get; } = new("Rates", Pricing, typeof(RatesPage), "What everything is priced with.", SettingsReach.YouOnThisPc)
     {
         Holds = ["VAT %", "Wastage %"],
     };

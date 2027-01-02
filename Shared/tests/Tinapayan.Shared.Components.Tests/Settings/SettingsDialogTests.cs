@@ -49,6 +49,7 @@ public sealed class SettingsDialogTests : IAsyncDisposable
         _dialog.FindAll(".settings-tab").Select(line => line.TextContent).Should().Equal("Rates", "Units", "Reset");
         _dialog.FindAll(".settings-tab .bi-calculator").Should().ContainSingle("an entry has its group's icon");
         _dialog.FindAll(".settings-page-tab").Should().BeEmpty("an entry of one page has no tabs");
+        _dialog.Find(".settings-reach").TextContent.Should().Be("Only you, on this computer");
         _dialog.Find(".settings-tab.clears-data").TextContent.Should().Be("Reset");
 
         await PickAsync("Units");
@@ -56,7 +57,7 @@ public sealed class SettingsDialogTests : IAsyncDisposable
         await _dialog.WaitForAssertionAsync(() => _dialog.FindAll(".settings-tab-page .plain").Should().ContainSingle());
         _dialog.Find(".settings-page-name").TextContent.Should().Be("Units");
         _dialog.Find(".settings-page-header").TextContent.Should().NotContain("What things are measured in.", "a page's sentence is only for the search");
-        _dialog.Find(".settings-reach").TextContent.Should().Be("Everyone in the business");
+        _dialog.FindAll(".settings-reach").Should().BeEmpty("a page for everyone needn't say so");
     }
 
     [Test]
@@ -129,18 +130,22 @@ public sealed class SettingsDialogTests : IAsyncDisposable
     }
 
     [Test]
-    public async Task Save_and_Discard_can_be_used_only_once_something_has_changed()
+    public async Task Save_and_Discard_show_only_once_something_has_changed()
     {
         await OpenRatesAsync();
         Buttons().Should().Equal(("Discard", false), ("Save", false));
+        OutOfSight().Should().BeTrue();
 
         await TypeAsync("15");
 
         Buttons().Should().Equal(("Discard", true), ("Save", true));
+        OutOfSight().Should().BeFalse();
         await _dialog.FindAll(".settings-save-bar button")[1].ClickAsync(new MouseEventArgs());
         _rates.Saved.Should().Be("15");
         Buttons().Should().Equal(("Discard", false), ("Save", false));
+        OutOfSight().Should().BeTrue();
 
+        bool OutOfSight() => _dialog.FindAll(".settings-save-bar.nothing-to-save").Count > 0;
         (string, bool)[] Buttons() => [.. _dialog.FindAll(".settings-save-bar button").Select(b => (b.TextContent.Trim(), !b.HasAttribute("disabled")))];
     }
 

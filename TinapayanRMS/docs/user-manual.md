@@ -344,9 +344,9 @@ It opens on the first page, and a click on another entry or tab shows it. Where 
 
 **Find a page** by typing in **Search settings**, above the list: a page's name, or anything on it (*VAT*, say). Under the page's name is what was found, or the entry it is in, and **Enter** opens the first.
 
-Each page has its name at its top and, at the right, who it is for: **Everyone in the business** (kept with the business's data, the same on every computer), **Only you, on this computer**, or **This computer**.
+Each page has its entry's name at its top and, beside it, who it is for where that is not everyone in the business: **Only you, on this computer**, or **This computer**.
 
-**Save and Discard** are at the foot of a page, and can be pressed once something on it has changed. **Save** (**Ctrl+S**) keeps every change on the page; **Discard** restores the page as last saved. Leaving a page with changes you have not saved, for another page, by closing Settings, by going to another screen or by closing the application, asks first: **Yes** saves them, **No** discards them, and **Cancel** stays on the page.
+**Save and Discard** appear at the foot of a page once something on it has changed. **Save** (**Ctrl+S**) keeps every change on the page; **Discard** restores the page as last saved. Leaving a page with changes you have not saved, for another page, by closing Settings, by going to another screen or by closing the application, asks first: **Yes** saves them, **No** discards them, and **Cancel** stays on the page.
 
 Close Settings with its **✕** at the top right. **Esc** does not close it, so a stray press while you type does nothing. Going to another screen closes it too.
 
@@ -368,7 +368,7 @@ The heading is at the top of each product's pages, and of a set's contents page,
 
 ### Costing
 
-Two cards: **Costing Defaults** is what a new product or raw material starts with, and **Every Product's Price** is what every product is priced with, saved ones too. A third, **Stored Costs**, works the kept costs out again.
+**Costing Defaults** is what a new product or raw material starts with, and **Every Product's Price** is what every product is priced with, saved ones too. **Stored Costs** works the kept costs out again.
 
 **Costing Defaults**
 
@@ -416,7 +416,7 @@ Nothing on this page changes a product's costing, or Costing Defaults. To use a 
 
 ### Printing
 
-How printouts are laid out and what is on them: [Print](#8-printing-recipes-and-costings), [Export to PDF](#exporting-a-product-to-pdf) and the [Price Simulator's report](#printing-a-price-simulator-report) all use it. It has two cards, and the **Save** at the foot keeps both.
+How printouts are laid out and what is on them: [Print](#8-printing-recipes-and-costings), [Export to PDF](#exporting-a-product-to-pdf) and the [Price Simulator's report](#printing-a-price-simulator-report) all use it. The **Save** at the foot keeps the whole page.
 
 **Paper**:
 

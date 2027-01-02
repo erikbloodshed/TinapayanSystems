@@ -63,7 +63,10 @@
                 <div class="settings-tab-page">
                     <header class="settings-page-header">
                         <h2 class="settings-page-name">@open.Name</h2>
-                        <span class="settings-reach" data-title="@ReachTooltip(showing.Reach)">@ReachText(showing.Reach)</span>
+                        @if (showing.Reach is not SettingsReach.Everyone)
+                        {
+                            <span class="settings-reach" data-title="@ReachTooltip(showing.Reach)">@ReachText(showing.Reach)</span>
+                        }
                         @if (open.HasTabs)
                         {
                             <nav class="settings-page-tabs" aria-label="@open.Name">
@@ -146,7 +149,6 @@
 
     private static string ReachText(SettingsReach reach) => reach switch
     {
-        SettingsReach.Everyone => "Everyone in the business",
         SettingsReach.You => "Only you, on every computer",
         SettingsReach.YouOnThisPc => "Only you, on this computer",
         _ => "This computer",
@@ -154,7 +156,6 @@
 
     private static string ReachTooltip(SettingsReach reach) => reach switch
     {
-        SettingsReach.Everyone => "Applies to every computer",
         SettingsReach.You => "Follows your account",
         SettingsReach.YouOnThisPc => "Your Windows account only",
         _ => "Applies to this computer only",

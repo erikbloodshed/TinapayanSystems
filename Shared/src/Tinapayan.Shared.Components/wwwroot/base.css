@@ -502,11 +502,11 @@ html, body {
 }
 
 /* The Settings dialog (Settings/SettingsDialog): two panes, its pages listed down the left under the dialog's title and the search
-   box, and the one showing beside them on the page's grey, each scrolling on its own. The dialog has its heading over both, so it's
+   box, and the one showing beside them on the same white, each scrolling on its own. The dialog has its heading over both, so it's
    laid over them: the title on the list, the ✕ on the page. Syncfusion fixes a dialog's tallest height as it opens, which a window
    made larger would outgrow, so it's given here. */
 .settings-dialog.e-dialog {
-    max-width: 1120px;
+    max-width: 1088px; /* what RMS's Monthly Costs, nine columns, needs */
     max-height: 800px !important;
 }
 
@@ -638,7 +638,7 @@ html, body {
 /* An entry's pages, as tabs under its name, on a line across the page. */
 .settings-page-tabs {
     display: flex;
-    flex: 1 0 100%;
+    flex: 1 0 calc(100% + 50px); /* a line of their own, whatever the name over them leaves */
     gap: 4px;
     margin: 0 -40px 0 -10px; /* over the room the heading leaves the ✕, and its first name under the heading's */
     overflow-x: auto;
@@ -696,6 +696,11 @@ html, body {
     border-color: var(--color-sf-danger);
 }
 
+.settings-dialog .clears-data-card .e-btn:not(:disabled) {
+    border-color: var(--color-sf-danger);
+    color: var(--color-sf-danger);
+}
+
 /* Over every page: its name, and who it's for after it, quietly, clear of the ✕. A long page scrolls under it, as the ✕ stays
    where it is. */
 .settings-page-header {
@@ -708,7 +713,7 @@ html, body {
     gap: 12px;
     margin: 0 -24px;
     padding: 16px 64px 12px 24px;
-    background: var(--page-background);
+    background: var(--card-background);
 }
 
 .settings-page-name {
@@ -858,6 +863,16 @@ html, body {
     margin-right: 4px;
 }
 
+/* With nothing to save it takes no room and isn't seen, but it's still there, as Ctrl+S looks for its Save before the box with the
+   cursor is left, which is what tells the page of a number just typed (app.js, saveButtonFor). */
+.settings-save-bar.nothing-to-save {
+    visibility: hidden;
+    height: 0;
+    padding-block: 0;
+    border: none;
+    overflow: hidden;
+}
+
 .settings-save-state {
     flex: 1;
     color: var(--heading-foreground);
@@ -877,6 +892,93 @@ html, body {
     flex: 1 0 0px;
     height: auto;
     min-height: 260px;
+}
+
+/* ---- A page of the Settings dialog (docs/adr/0024-settings-entries-with-tabs.md): one white sheet, its parts one under another with
+   no frames, each a heading over rows with a thin line over each, a row's name at the left and its box at the right. What's typed
+   keeps to a column that can be read across; only a table has the whole width. ---- */
+.settings-dialog .settings-tab-page {
+    background: var(--card-background);
+}
+
+.settings-dialog .settings-tab-page .card {
+    padding: 0;
+    border: none;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+}
+
+.settings-dialog .settings-tab-page > .card-wrap {
+    gap: 24px;
+    margin-bottom: 20px;
+}
+
+.settings-dialog .settings-tab-page > .card {
+    margin-bottom: 20px;
+}
+
+.settings-dialog .settings-tab-page .card:not(:has(.sheet-table, .line-grid, .e-grid)) {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 640px;
+}
+
+.settings-dialog .settings-tab-page .section-header {
+    margin-bottom: 4px;
+}
+
+.settings-dialog .settings-tab-page .form-row {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 320px);
+    gap: 16px;
+    min-height: 38px;
+    margin: 0;
+    padding-block: 4px;
+    box-sizing: border-box;
+    border-top: 1px solid var(--card-border);
+}
+
+.settings-dialog .settings-tab-page .form-row:has(.field-actions, .read-only-text, .company-logo-row) {
+    grid-template-columns: 144px minmax(0, 1fr);
+}
+
+.settings-dialog .settings-tab-page .form-field {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+}
+
+.settings-dialog .settings-tab-page .field-actions {
+    flex: 1;
+    justify-content: flex-end;
+}
+
+.settings-dialog .settings-tab-page .field-actions > .read-only-text {
+    flex: 0 1 auto;
+}
+
+.settings-dialog .settings-tab-page .caption,
+.settings-dialog .settings-tab-page .warning-text {
+    margin: 4px 0 8px;
+}
+
+/* With no heading over it, a page's first row has the tabs' own line. */
+.settings-dialog .settings-tab-page .card > .form-row:first-child {
+    border-top: none;
+}
+
+.settings-dialog .settings-tab-page .form-row + .button-row {
+    margin-top: 8px;
+}
+
+/* A table no taller than its rows has Remove right under it. */
+.settings-dialog .settings-tab-page > .table-card > .table-card-lines:not(.form-lines) {
+    flex: 0 1 auto;
+}
+
+/* About's parts, one under another, as every page's are. */
+.settings-dialog .settings-tab-page > .card-wrap:has(> .about-card) {
+    display: flex;
 }
 
 /* Find (Ctrl+K): its box over the matches, which scroll under it. */
