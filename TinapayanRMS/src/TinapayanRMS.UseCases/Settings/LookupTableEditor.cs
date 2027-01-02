@@ -88,6 +88,7 @@ public abstract class LookupTableEditor<TItem>(IUnitOfWork unitOfWork, string no
                 await DeleteOneAsync(id, cancellationToken);
             }
 
+            await BeforeUpdatesAsync([.. changes.Updated.Select(IdOf)], cancellationToken);
             foreach (var item in changes.Updated)
             {
                 await UpdateOneAsync(item, cancellationToken);
@@ -117,6 +118,9 @@ public abstract class LookupTableEditor<TItem>(IUnitOfWork unitOfWork, string no
     protected abstract void Ensure(TItem item);
 
     protected abstract Task AddOneAsync(TItem item, CancellationToken cancellationToken);
+
+    /// <summary>What the items with <paramref name="ids"/> need before they're updated one by one: nothing, for most lists.</summary>
+    protected virtual Task BeforeUpdatesAsync(IReadOnlyCollection<int> ids, CancellationToken cancellationToken) => Task.CompletedTask;
 
     protected abstract Task UpdateOneAsync(TItem item, CancellationToken cancellationToken);
 

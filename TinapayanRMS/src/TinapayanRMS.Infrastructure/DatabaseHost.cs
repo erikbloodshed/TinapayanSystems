@@ -67,6 +67,7 @@ public static class DatabaseHost
         services.AddSingleton<IPackagingLineRepository, PackagingLineRepository>();
         services.AddSingleton<ICostingParametersRepository, CostingParametersRepository>();
         services.AddSingleton<ICostingDefaultsRepository, CostingDefaultsRepository>();
+        services.AddSingleton<IMonthlyCostRepository, MonthlyCostRepository>();
         services.AddSingleton<IAccessSettingsRepository, AccessSettingsRepository>();
         services.AddSingleton<IPrintSettingsRepository, PrintSettingsRepository>();
         services.AddSingleton<IPackagingLinkRepository, PackagingLinkRepository>();

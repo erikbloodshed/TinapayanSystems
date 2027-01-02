@@ -25,6 +25,13 @@ public static class SettingsPages
         ],
     };
 
+    public static SettingsPage MonthlyCosts { get; } = new(
+        "Monthly Costs", SettingsGroup.Business, typeof(MonthlyCosts),
+        "What each month cost the business, and the costing percentages it comes to.", SettingsReach.Everyone)
+    {
+        Holds = ["Month", "Include", "Ingredients", "Labor", "Overhead", "Admin", "Measured Percentages"],
+    };
+
     public static SettingsPage Printing { get; } = new(
         "Printing", SettingsGroup.Business, typeof(Printing),
         "The paper, and what is on each printout.", SettingsReach.Everyone)
@@ -98,7 +105,7 @@ public static class SettingsPages
     /// <summary>Every page, in the order its group lists it.</summary>
     public static IReadOnlyList<SettingsPage> All { get; } =
     [
-        Company, Costing, Printing,
+        Company, Costing, MonthlyCosts, Printing,
         MaterialCategories, ProductCategories, ProductTags, RecipeRoles, UnitsOfMeasure,
         Keyboard,
         Mms,

@@ -12,7 +12,7 @@ namespace TinapayanRMS.Infrastructure.CompiledModels;
 public partial class TinapayanRMSDbContextModel
 {
     private TinapayanRMSDbContextModel()
-        : base(skipDetectChanges: false, modelId: new Guid("10862b1d-cd04-44bc-8633-b52374ddc7ac"), entityTypeCount: 29)
+        : base(skipDetectChanges: false, modelId: new Guid("e4ebc0fe-20df-4a8b-bf80-364296662206"), entityTypeCount: 30)
     {
     }
 
@@ -22,6 +22,7 @@ public partial class TinapayanRMSDbContextModel
         var costingDefaults = CostingDefaultsEntityType.Create(this);
         var costingParameters = CostingParametersEntityType.Create(this);
         var ingredientAddInLine = IngredientAddInLineEntityType.Create(this);
+        var monthlyCost = MonthlyCostEntityType.Create(this);
         var packagingLine = PackagingLineEntityType.Create(this);
         var packagingLink = PackagingLinkEntityType.Create(this);
         var priceScenario = PriceScenarioEntityType.Create(this);
@@ -95,6 +96,7 @@ public partial class TinapayanRMSDbContextModel
         CostingDefaultsEntityType.CreateAnnotations(costingDefaults);
         CostingParametersEntityType.CreateAnnotations(costingParameters);
         IngredientAddInLineEntityType.CreateAnnotations(ingredientAddInLine);
+        MonthlyCostEntityType.CreateAnnotations(monthlyCost);
         PackagingLineEntityType.CreateAnnotations(packagingLine);
         PackagingLinkEntityType.CreateAnnotations(packagingLink);
         PriceScenarioEntityType.CreateAnnotations(priceScenario);

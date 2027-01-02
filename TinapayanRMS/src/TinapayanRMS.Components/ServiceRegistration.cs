@@ -148,6 +148,7 @@ public static class ServiceRegistration
         services.AddScoped<ProductTagsState>();
         services.AddScoped<SubRecipeRolesState>();
         services.AddScoped<CostingDefaultsState>();
+        services.AddScoped<MonthlyCostsState>();
         services.AddScoped<SecurityState>();
         services.AddScoped<PrintingState>();
         services.AddScoped<CompanyState>();
@@ -299,6 +300,7 @@ public static class ServiceRegistration
         services.AddSingleton<IProductTagEditor, ProductTagEditor>();
         services.AddSingleton<ILookupTableEditor<UnitOfMeasure>, UnitOfMeasureEditor>();
         services.AddSingleton<ICostingDefaultsEditor, CostingDefaultsEditor>();
+        services.AddSingleton<ILookupTableEditor<MonthlyCost>, MonthlyCostEditor>();
         services.AddSingleton<IPrintSettingsEditor, PrintSettingsEditor>();
         services.AddSingleton<IAccessSettingsEditor, AccessSettingsEditor>();
         services.AddSingleton<IBackupLibrary, BackupLibrary>();

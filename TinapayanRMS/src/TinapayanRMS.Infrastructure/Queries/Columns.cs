@@ -49,6 +49,7 @@ internal static class Columns
         [typeof(CostingParameters)] =
             ["id", "product_id", "labor_percent", "overhead_percent", "administrative_percent", "margin_percent"],
         [typeof(CostingDefaults)] = ["id", "labor_percent", "overhead_percent", "administrative_percent", "margin_percent", "vat_percent", "wastage_percent", "cost_buffer_percent", "price_rounding_step", "markup_floor_percent"],
+        [typeof(MonthlyCost)] = ["id", "month", "is_included", "ingredients_used", "labor_cost", "overhead_cost", "administrative_cost"],
         [typeof(AccessSettings)] = ["id", "password_hash", "password_salt", "password_iterations", "password_changed_at", "auto_lock_minutes"],
         [typeof(PrintSettings)] =
         [

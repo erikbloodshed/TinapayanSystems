@@ -331,7 +331,7 @@ Choose **All Settings** in the Menu, under **Settings**; the Menu has most of th
 
 | Group | Pages |
 |---|---|
-| **Business** | [Company](#company), [Costing](#costing), [Printing](#printing) |
+| **Business** | [Company](#company), [Costing](#costing), [Monthly Costs](#monthly-costs), [Printing](#printing) |
 | **Lists** | [Material Categories](#material-categories), [Product Categories](#product-categories), [Product Tags](#product-tags), [Recipe Roles](#recipe-roles), [Units of Measure](#units-of-measure) |
 | **Personal** | [Keyboard](#keyboard) |
 | **Connections** | [TinapayanMMS](#tinapayanmms) |
@@ -389,6 +389,27 @@ Each product keeps its own percentages, and each raw material its own cost buffe
 **Warn Below %** is the markup a product's current price can fall to before it is flagged as short: the amber Markup % in its header and on its Costing tab, the ⚠ in the Products list, and the **Shortfall** column in Reports. A product is flagged only when its price earns under both its own **Markup Metric** and this. At 28%, a product aiming for 30% is flagged once it earns under 28%, and one aiming for 20% still once it earns under its 20%: a product that meets its own target is never flagged. Leave it blank, as it starts, to flag any shortfall from the Markup Metric. A product category can set its own in place of this one (Settings → [Product Categories](#product-categories)). It changes no cost or price, only which products are flagged.
 
 **Stored Costs** has a **Recalculate Costs** button. The application keeps every made and linked ingredient's cost up to date as you save. You only need this button if the database was changed outside the application, for example by a script. It works those costs out again from what they are made of, and a green notice says how many were out of date. Sub-recipes and products need nothing: their costs are always calculated fresh from their lines. Purchased materials keep their prices.
+
+### Monthly Costs
+
+What each month cost the business, and the **Labor %**, **Overhead %** and **Administrative %** those costs come to. Use it to check the percentages in [Costing Defaults](#costing) against the business's books.
+
+It is a table you type into (see [Settings](#4-settings)), a row for each month:
+
+- **Month**: this month or one of the 36 before it. Each month has one row.
+- **Include**: whether the month counts in **Measured Percentages**. Clear it for a month that was not a normal one, or whose costs are not all in yet.
+- **Ingredients**: the ingredients used in the month: the stock at its start, plus what was purchased, less the stock at its end. Leave packaging out, since the percentages are not taken of it.
+- **Labor**: the production staff's wages, overtime and employer contributions, with one twelfth of the year's 13th-month pay.
+- **Overhead**: rent, electricity, gas, water and repairs.
+- **Admin**: the office staff, permits and bookkeeping.
+
+Store and delivery staff go under **Overhead** or **Admin**, the same one each month, so that no cost is left out. A month that is included needs every amount, and its **Ingredients** more than zero; another cost can be 0. A month that is not included can be saved with amounts missing.
+
+**Labor %**, **Overhead %** and **Admin %** at the end of each row are that month's own. **Measured Percentages**, under the table, are those of all the included months together, from their totals, beside the ones in **Costing Defaults**. Both follow what you type, before you save.
+
+Each percentage is the cost ÷ (ingredients used × (1 + Cost Buffer %) ÷ (1 + Wastage %)), with the two percentages in Settings → Costing. This is because a product's costing takes its percentages of ingredients priced with the [cost buffer](#cost-buffer) and before [wastage](#wastage). For example, with a 10% cost buffer and 3% wastage, a month with 500,000 of ingredients and 150,000 of labour comes to 150,000 ÷ (500,000 × 1.10 ÷ 1.03) = **28.09%**. Materials with a cost buffer of their own, and categories with a wastage of their own, make the result approximate.
+
+Nothing on this page changes a product's costing, or Costing Defaults. To use a measured percentage, type it in Settings → Costing; saved products take it with **Apply Costing Defaults…** in the Products list's menu. A category with percentages of its own keeps them until you change them in [Product Categories](#product-categories).
 
 ### Printing
 

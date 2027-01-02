@@ -12,6 +12,7 @@
         <CommandButton Command="State.RemoveCommand" CssClass="remove-line" Icon="AppIcon.Remove" Label="Remove" Tooltip="@RemoveTooltip" />
     </div>
 </section>
+@ChildContent
 <SettingsSaveBar Form="State" />
 
 @code {
@@ -27,6 +28,9 @@
 
     /// <summary>Whether a row is dragged by its row header into its place, for a table whose order is the items' own (Recipe Roles).</summary>
     [Parameter] public bool Reorderable { get; set; }
+
+    /// <summary>What else the page has, under the table: what its rows come to (Monthly Costs).</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
 
     protected override void OnInitialized() => _pick = EventCallback.Factory.Create<TRow?>(this, row => State.SelectedRow = row);
 }

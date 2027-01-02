@@ -34,7 +34,7 @@ public class SettingsDialogTests
 
         await dialog.WaitForAssertionAsync(() => dialog.Find(".settings-tab.active").TextContent.Should().Be("Company"));
         dialog.FindAll(".settings-group, .settings-tab").Select(line => line.TextContent).Should().Equal(
-            "Business", "Company", "Costing", "Printing",
+            "Business", "Company", "Costing", "Monthly Costs", "Printing",
             "Lists", "Material Categories", "Product Categories", "Product Tags", "Recipe Roles", "Units of Measure",
             "Personal", "Keyboard",
             "Connections", "TinapayanMMS",

@@ -211,6 +211,36 @@
     width: 92px;
 }
 
+/* Settings → Monthly Costs: nine columns in the dialog's width, with the scrollbar more than ten months bring. An amount
+   has room for millions; a percentage, only read and to the right, gives up its padding on the left. */
+.settings-tab-page .line-grid th.col-month {
+    width: 100px;
+}
+
+.settings-tab-page .line-grid th.col-include {
+    width: 47px;
+}
+
+.settings-tab-page .line-grid th.col-number.col-amount {
+    width: 78px;
+}
+
+.settings-tab-page .line-grid .col-percent {
+    padding-left: 2px;
+}
+
+.settings-tab-page .line-grid th.col-number.col-percent-labor {
+    width: 52px;
+}
+
+.settings-tab-page .line-grid th.col-number.col-percent-overhead {
+    width: 78px;
+}
+
+.settings-tab-page .line-grid th.col-number.col-percent-admin {
+    width: 58px;
+}
+
 /* Settings → Printing: what's printed is a list of ticks, its label at the first. */
 .settings-tab-page .form-row:has(.print-parts) {
     align-items: start;

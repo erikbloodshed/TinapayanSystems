@@ -118,6 +118,8 @@ public sealed class TinapayanRMSDbContext : DbContext
 
     public DbSet<CostingDefaults> CostingDefaults => Set<CostingDefaults>();
 
+    public DbSet<MonthlyCost> MonthlyCosts => Set<MonthlyCost>();
+
     public DbSet<AccessSettings> AccessSettings => Set<AccessSettings>();
 
     public DbSet<PrintSettings> PrintSettings => Set<PrintSettings>();

@@ -62,6 +62,7 @@ public class ServiceRegistrationTests
     [Arguments(typeof(ProductTagsState))]
     [Arguments(typeof(SubRecipeRolesState))]
     [Arguments(typeof(CostingDefaultsState))]
+    [Arguments(typeof(MonthlyCostsState))]
     [Arguments(typeof(KeyboardState))]
     [Arguments(typeof(DatabaseBackupsState))]
     [Arguments(typeof(DatabasesState))]

@@ -16,7 +16,7 @@ partial class TinapayanRMSDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20270101135512_BusinessNameAndAddress";
+    public override string LastMigrationId => "20270101235517_MonthlyCosts";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -237,6 +237,60 @@ partial class TinapayanRMSDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("ingredient_add_in_lines", t =>
                     {
                         t.HasCheckConstraint("CK_IngredientAddInLines_Grams", "grams > 0");
+                    });
+            });
+
+        modelBuilder.Entity("TinapayanRMS.Domain.Entities.MonthlyCost", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer")
+                    .HasColumnName("id");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+
+                b.Property<decimal?>("AdministrativeCost")
+                    .HasPrecision(18, 4)
+                    .HasColumnType("numeric(18,4)")
+                    .HasColumnName("administrative_cost");
+
+                b.Property<decimal?>("IngredientsUsed")
+                    .HasPrecision(18, 4)
+                    .HasColumnType("numeric(18,4)")
+                    .HasColumnName("ingredients_used");
+
+                b.Property<bool>("IsIncluded")
+                    .HasColumnType("boolean")
+                    .HasColumnName("is_included");
+
+                b.Property<decimal?>("LaborCost")
+                    .HasPrecision(18, 4)
+                    .HasColumnType("numeric(18,4)")
+                    .HasColumnName("labor_cost");
+
+                b.Property<DateOnly>("Month")
+                    .HasColumnType("date")
+                    .HasColumnName("month");
+
+                b.Property<decimal?>("OverheadCost")
+                    .HasPrecision(18, 4)
+                    .HasColumnType("numeric(18,4)")
+                    .HasColumnName("overhead_cost");
+
+                b.HasKey("Id")
+                    .HasName("pk_monthly_costs");
+
+                b.HasIndex("Month")
+                    .IsUnique()
+                    .HasDatabaseName("ix_monthly_costs_month");
+
+                b.ToTable("monthly_costs", t =>
+                    {
+                        t.HasCheckConstraint("CK_MonthlyCosts_Amounts", "(ingredients_used IS NULL OR ingredients_used >= 0) AND (labor_cost IS NULL OR labor_cost >= 0) AND (overhead_cost IS NULL OR overhead_cost >= 0) AND (administrative_cost IS NULL OR administrative_cost >= 0)");
+
+                        t.HasCheckConstraint("CK_MonthlyCosts_Included", "NOT is_included OR (ingredients_used IS NOT NULL AND ingredients_used > 0 AND labor_cost IS NOT NULL AND overhead_cost IS NOT NULL AND administrative_cost IS NOT NULL)");
+
+                        t.HasCheckConstraint("CK_MonthlyCosts_Month", "EXTRACT(DAY FROM month) = 1");
                     });
             });
 

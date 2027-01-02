@@ -1,0 +1,103 @@
+@using TinapayanRMS.ApplicationCore.Rules
+@inherits ScreenBase<MonthlyCostsState>
+
+@* A table typed straight into (LookupTable), a row a month, and under it the percentages the included months come to, beside
+   Costing Defaults'. They follow the typing. Nothing here changes a product's costing. *@
+<LookupTable TRow="MonthlyCostRow" TItem="MonthlyCost" State="State!" RemoveTooltip="Deleted on Save" Columns="_columns">
+    <section class="card fixed-card">
+        <h2 class="section-header">Measured Percentages</h2>
+        <table class="cost-summary">
+            <thead>
+                <tr>
+                    <th></th>
+                    <th class="number" data-title="@MeasuredTooltip">@MeasuredHeading</th>
+                    <th class="number" data-title="Settings → Costing">Costing Defaults</th>
+                </tr>
+            </thead>
+            <tbody>
+                @{ var measured = State!.Measured; }
+                <tr>
+                    <td>Labor %</td>
+                    <td class="number">@Shown(measured?.Labor)</td>
+                    <td class="number">@Shown(State!.Defaults?.LaborPercent)</td>
+                </tr>
+                <tr>
+                    <td>Overhead %</td>
+                    <td class="number">@Shown(measured?.Overhead)</td>
+                    <td class="number">@Shown(State!.Defaults?.OverheadPercent)</td>
+                </tr>
+                <tr>
+                    <td>Administrative %</td>
+                    <td class="number">@Shown(measured?.Administrative)</td>
+                    <td class="number">@Shown(State!.Defaults?.AdministrativePercent)</td>
+                </tr>
+            </tbody>
+        </table>
+    </section>
+</LookupTable>
+
+@code {
+    // Each row's cell handlers, made once and kept with the row (RowHandlers).
+    private RowHandlers? _cells;
+    private RowHandlers Cells => _cells ??= new(this);
+
+    private readonly IReadOnlyList<LineColumn<MonthlyCostRow>> _columns;
+
+    public MonthlyCosts() => _columns =
+    [
+        new("Month", r => r.Month)
+        {
+            CssClass = "col-month",
+            Edit = row => @<PickField TItem="DateOnly?" Items="State!.MonthChoices" TextOf="@(static m => m is { } month ? MonthlyCostRules.NameOf(month) : string.Empty)" CssClass="cell-field" Deferred="true"
+                                      Value="row.Month" ValueChanged="@(Cells.Of(row, nameof(MonthlyCostRow.Month), static (MonthlyCostRow r, DateOnly? m) => r.Month = m))" />,
+        },
+        new("Include", r => r.IsIncluded)
+        {
+            CssClass = "col-tick col-include", Tooltip = "Counts in Measured Percentages",
+            Edit = row =>
+                @<div class="cell-tick">
+                    @if (!row.IsBlank || !row.IsNew)
+                    {
+                        <SfCheckBox TChecked="bool" Checked="row.IsIncluded" CheckedChanged="@(Cells.Of(row, nameof(MonthlyCostRow.IsIncluded), static (MonthlyCostRow r, bool v) => r.IsIncluded = v))" />
+                    }
+                </div>,
+        },
+        AmountColumn("Ingredients", "Used, without packaging", nameof(MonthlyCostRow.IngredientsUsed), static r => r.IngredientsUsed, static (r, v) => r.IngredientsUsed = v),
+        AmountColumn("Labor", "Production staff", nameof(MonthlyCostRow.LaborCost), static r => r.LaborCost, static (r, v) => r.LaborCost = v),
+        AmountColumn("Overhead", "Rent, utilities, repairs", nameof(MonthlyCostRow.OverheadCost), static r => r.OverheadCost, static (r, v) => r.OverheadCost = v),
+        AmountColumn("Admin", "Office staff, permits, bookkeeping", nameof(MonthlyCostRow.AdministrativeCost), static r => r.AdministrativeCost, static (r, v) => r.AdministrativeCost = v),
+        PercentColumn("Labor %", "col-percent-labor", static p => p.Labor),
+        PercentColumn("Overhead %", "col-percent-overhead", static p => p.Overhead),
+        PercentColumn("Admin %", "col-percent-admin", static p => p.Administrative),
+    ];
+
+    protected override ScreenCommand LoadCommand => State!.LoadCommand;
+
+    private string MeasuredHeading => State!.MeasuredMonths.Count switch
+    {
+        0 => "Measured",
+        1 => "Measured (1 month)",
+        var count => $"Measured ({count} months)",
+    };
+
+    private string? MeasuredTooltip => State!.Defaults is { } defaults
+        ? $"% of ingredients used, at {defaults.CostBufferPercent:0.##}% cost buffer and before {defaults.WastagePercent:0.##}% wastage"
+        : null;
+
+    private static string Shown(decimal? percent) => percent is { } figure ? figure.ToString("N2") : "–";
+
+    private LineColumn<MonthlyCostRow> AmountColumn(
+        string title, string tooltip, string cell, Func<MonthlyCostRow, decimal?> value, Action<MonthlyCostRow, decimal?> set) =>
+        new(title, r => value(r))
+        {
+            CssClass = "col-number col-amount", IsNumber = true, Format = "N2", Tooltip = tooltip,
+            Edit = row => @<NumberField TValue="decimal?" Value="value(row)" ValueChanged="@(Cells.Of(row, cell, set))" Format="N2" Min="0" CssClass="cell-field" />,
+        };
+
+    // Only to read: the month's own, whether it's included or not.
+    private LineColumn<MonthlyCostRow> PercentColumn(string title, string width, Func<OperatingCostPercents, decimal> figure) =>
+        new(title, r => State!.PercentsOf(r) is { } percents ? figure(percents) : null)
+        {
+            CssClass = $"col-number col-percent {width}", IsNumber = true, Format = "N2",
+        };
+}
