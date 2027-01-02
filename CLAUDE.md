@@ -18,8 +18,8 @@ for work in its folder.** This file covers only what's above them.
 - **What the apps' screens share is described once**, in `docs/developer-manual.md` (docs/adr/0014-one-manual-for-what-the-apps-share.md):
   the screens' state, the shared components, `LineGrid`, the Vim keys, the theme, Syncfusion and their tests. A change to
   what it describes updates it in the same change; an app's own developer manual keeps what's the app's.
-- **Settings is one dialog** (docs/adr/0013-settings-in-groups.md), but for TinapayanBMS's: five groups in one order, a page a subject, one
-  Save at its foot. An app lists its own pages in `Pages/Settings/SettingsPages.cs`.
+- **Settings is one dialog** (docs/adr/0013-settings-in-groups.md, 0024-settings-entries-with-tabs.md), but for TinapayanBMS's: an entry a
+  subject, its pages as tabs, one Save at a page's foot. An app lists its own pages in `Pages/Settings/SettingsPages.cs`.
 - **The apps' setup is one program**, `Tinapayan.Shared.Setup` (docs/adr/0003-one-setup.md): an app's `installer/` only says
   what the app is. Its administrator's scripts are in `Shared/installer/scripts`, told the same by the app's
   `installer/app.psd1`; an app's own `scripts/` call them.

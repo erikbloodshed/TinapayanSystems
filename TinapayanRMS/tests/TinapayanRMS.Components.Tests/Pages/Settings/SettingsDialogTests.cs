@@ -24,7 +24,7 @@ public class SettingsDialogTests
     }
 
     [Test]
-    public async Task It_lists_the_pages_by_group_and_opens_on_Company()
+    public async Task It_lists_the_entries_and_opens_on_Company()
     {
         await using var context = NewContext();
         var sections = context.Services.GetRequiredService<SettingsSections>();
@@ -33,13 +33,14 @@ public class SettingsDialogTests
         await dialog.InvokeAsync(() => sections.Open());
 
         await dialog.WaitForAssertionAsync(() => dialog.Find(".settings-tab.active").TextContent.Should().Be("Company"));
-        dialog.FindAll(".settings-group, .settings-tab").Select(line => line.TextContent).Should().Equal(
-            "Business", "Company", "Costing", "Monthly Costs", "Printing",
-            "Lists", "Material Categories", "Product Categories", "Product Tags", "Recipe Roles", "Units of Measure",
-            "Personal", "Keyboard",
-            "Connections", "TinapayanMMS",
-            "System", "Password and Lock", "Backups", "Databases", "Reset Database", "About");
-        dialog.FindAll(".settings-tab.clears-data").Select(tab => tab.TextContent).Should().Equal("Reset Database");
+        dialog.FindAll(".settings-tab").Select(line => line.TextContent).Should().Equal(
+            "Company", "Costing", "Lists", "Keyboard", "TinapayanMMS", "Password and Lock", "Data", "About");
+        sections.Entries.Where(entry => entry.HasTabs).Select(entry => string.Join(", ", entry.Pages.Select(page => page.TabName))).Should().Equal(
+            "Details, Printing",
+            "Rates, Monthly Costs",
+            "Material Categories, Product Categories, Product Tags, Recipe Roles, Units of Measure",
+            "Backups, Databases, Reset Database");
+        sections.Pages.Where(page => page.ClearsData).Should().Equal(SettingsPages.StartOver);
     }
 
     [Test]
@@ -64,7 +65,7 @@ public class SettingsDialogTests
             await dialog.InvokeAsync(() => sections.OpenAsync(page));
 
             await dialog.WaitForAssertionAsync(() => dialog.Find(".settings-tab-page").TextContent.Should().Contain(text));
-            dialog.Find(".settings-page-name").TextContent.Should().Be(page.Name);
+            dialog.Find(".settings-page-name").TextContent.Should().Be(sections.Entries.Single(entry => entry.Pages.Contains(page)).Name);
             dialog.FindAll(".screen-error").Should().BeEmpty();
         }
     }
@@ -81,14 +82,14 @@ public class SettingsDialogTests
 
         await dialog.Find("#labor-percent").InputAsync("25");
         await dialog.WaitForAssertionAsync(() => dialog.Find(".settings-save-state").TextContent.Should().Be("Unsaved changes"));
-        var picking = dialog.FindAll(".settings-tab").Single(tab => tab.TextContent == "Printing").ClickAsync(new MouseEventArgs());
+        var picking = dialog.FindAll(".settings-tab").Single(tab => tab.TextContent == "Company").ClickAsync(new MouseEventArgs());
 
         await questions.WaitForAssertionAsync(() => questions.Markup.Should().Contain("Save changes to Costing?"));
         sections.Showing.Should().Be(SettingsPages.Costing);
 
         await questions.FindAll("button").Single(button => button.TextContent.Trim() == "No").ClickAsync(new MouseEventArgs());
         await picking;
-        await dialog.WaitForAssertionAsync(() => sections.Showing.Should().Be(SettingsPages.Printing));
+        await dialog.WaitForAssertionAsync(() => sections.Showing.Should().Be(SettingsPages.Company));
         context.Services.GetRequiredService<Presentation.Settings.CostingDefaultsState>().EditingLaborPercent.Should().Be(0m);
     }
 

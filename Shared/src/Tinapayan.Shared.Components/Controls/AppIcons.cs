@@ -102,6 +102,9 @@ public static class AppIcons
         AppIcon.Account => "person",
         AppIcon.About => "info-circle",
         AppIcon.Preview => "eye",
+        AppIcon.Users => "people",
+        AppIcon.Keyboard => "keyboard",
+        AppIcon.Data => "database",
         _ => throw new ArgumentOutOfRangeException(nameof(icon), icon, null),
     };
 

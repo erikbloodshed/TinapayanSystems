@@ -6,25 +6,27 @@ using Tinapayan.Shared.Presentation.Settings;
 
 namespace Tinapayan.Shared.Components.Tests.Settings;
 
-/// <summary>An app's pages: one with a rate to save, a list, one only an administrator is shown, and one that clears data.</summary>
+/// <summary>An app's pages: one with a rate to save, a list, and, sharing an entry, one only an administrator is shown and one that clears data.</summary>
 internal static class TestPages
 {
-    public static SettingsPage Rates { get; } = new("Rates", SettingsGroup.Business, typeof(RatesPage), "What everything is priced with.", SettingsReach.Everyone)
+    private static readonly SettingsGroup Pricing = new("Pricing", AppIcon.Calculate);
+
+    public static SettingsPage Rates { get; } = new("Rates", Pricing, typeof(RatesPage), "What everything is priced with.", SettingsReach.Everyone)
     {
         Holds = ["VAT %", "Wastage %"],
     };
 
     public static SettingsPage Units { get; } = new("Units", SettingsGroup.Lists, typeof(PlainPage), "What things are measured in.", SettingsReach.Everyone);
 
-    public static SettingsPage Users { get; } = new("Users", SettingsGroup.System, typeof(PlainPage), "Who signs in.", SettingsReach.Everyone)
+    public static SettingsPage Users { get; } = new("Users", SettingsGroup.Data, typeof(PlainPage), "Who signs in.", SettingsReach.Everyone)
     {
         IsListed = services => services.GetRequiredService<SignedIn>().IsAdministrator,
     };
 
-    public static SettingsPage Reset { get; } = new("Reset", SettingsGroup.System, typeof(PlainPage), "Clears everything.", SettingsReach.Everyone) { ClearsData = true };
+    public static SettingsPage Reset { get; } = new("Reset", SettingsGroup.Data, typeof(PlainPage), "Clears everything.", SettingsReach.Everyone) { ClearsData = true, TabName = "Wipe" };
 
-    /// <summary>Not in their groups' order, which the dialog puts them in.</summary>
-    public static IReadOnlyList<SettingsPage> All { get; } = [Users, Reset, Units, Rates];
+    /// <summary>A group's pages apart, which the dialog brings together.</summary>
+    public static IReadOnlyList<SettingsPage> All { get; } = [Rates, Users, Units, Reset];
 }
 
 internal sealed class SignedIn

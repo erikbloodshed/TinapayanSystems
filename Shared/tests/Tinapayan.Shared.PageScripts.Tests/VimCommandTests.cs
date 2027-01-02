@@ -197,7 +197,7 @@ public sealed class VimCommandTests(EdgeBrowser edge)
         (await page.EvaluateAsync<string[]>("window.went")).Should().Equal("back", "forward");
     }
 
-    // Settings' tabs as SettingsDialog draws them, over the screen.
+    // Settings as SettingsDialog draws it, over the screen: its entries, and the hidden buttons that step through every page.
     private const string SettingsDialog =
         """
         <div class="e-dialog e-popup e-popup-open settings-dialog">
@@ -206,17 +206,19 @@ public sealed class VimCommandTests(EdgeBrowser edge)
                 <button type="button" class="settings-tab" id="tab-roles">Roles</button>
                 <button type="button" class="settings-tab" id="tab-backups">Backups</button>
             </nav>
+            <button type="button" class="settings-step-back" id="step-back" hidden></button>
+            <button type="button" class="settings-step-on" id="step-on" hidden></button>
             <input id="unit-name" type="text">
         </div>
         """;
 
     [Test]
-    [Arguments("gt", "tab-roles")]
-    [Arguments("gT", "tab-backups")]
-    public async Task While_Settings_is_open_gt_and_gT_step_through_its_tabs(string keys, string opened)
+    [Arguments("gt", "step-on")]
+    [Arguments("gT", "step-back")]
+    public async Task While_Settings_is_open_gt_and_gT_step_through_its_pages(string keys, string opened)
     {
         await using var page = await OpenAsync();
-        await page.EvaluateAsync($"html => {{ document.body.insertAdjacentHTML('beforeend', html); window.opened = []; document.querySelectorAll('.activity-item, .settings-tab').forEach(item => item.addEventListener('click', event => {{ event.preventDefault(); window.opened.push(item.id); }})); }}", SettingsDialog);
+        await page.EvaluateAsync($"html => {{ document.body.insertAdjacentHTML('beforeend', html); window.opened = []; document.querySelectorAll('.activity-item, .settings-dialog button').forEach(item => item.addEventListener('click', event => {{ event.preventDefault(); window.opened.push(item.id); }})); }}", SettingsDialog);
         await StopTypingInAsync(page, "#unit-name");
 
         await page.Keyboard.TypeAsync(keys);
@@ -228,7 +230,7 @@ public sealed class VimCommandTests(EdgeBrowser edge)
     public async Task Under_a_question_over_Settings_gt_steps_nowhere()
     {
         await using var page = await OpenAsync();
-        await page.EvaluateAsync("html => { document.body.insertAdjacentHTML('beforeend', html + '<div class=\"e-dialog e-popup e-popup-open\"><input id=\"answer\" type=\"text\"></div>'); window.opened = []; document.querySelectorAll('.activity-item, .settings-tab').forEach(item => item.addEventListener('click', event => { event.preventDefault(); window.opened.push(item.id); })); }", SettingsDialog);
+        await page.EvaluateAsync("html => { document.body.insertAdjacentHTML('beforeend', html + '<div class=\"e-dialog e-popup e-popup-open\"><input id=\"answer\" type=\"text\"></div>'); window.opened = []; document.querySelectorAll('.activity-item, .settings-dialog button').forEach(item => item.addEventListener('click', event => { event.preventDefault(); window.opened.push(item.id); })); }", SettingsDialog);
         await StopTypingInAsync(page, "#answer");
 
         await page.Keyboard.TypeAsync("gt");

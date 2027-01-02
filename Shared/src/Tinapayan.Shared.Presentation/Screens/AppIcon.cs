@@ -180,4 +180,15 @@ public enum AppIcon
 
     /// <summary>A tab the next record picked takes the place of.</summary>
     Preview,
+
+    // Settings' entries.
+
+    /// <summary>The people who sign in.</summary>
+    Users,
+
+    /// <summary>The keys' own settings.</summary>
+    Keyboard,
+
+    /// <summary>The application's data: its backups, its databases.</summary>
+    Data,
 }

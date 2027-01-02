@@ -102,20 +102,23 @@ it, so everyone sees the same stock.
 
 ## 3. Settings
 
-Choose **All Settings** in the Menu, under **Settings**; the Menu has some of the pages by name too. Its pages are listed down its left in five groups, the same ones in
-TinapayanRMS and TinapayanSMS:
+Choose **All Settings** in the Menu, under **Settings**; the Menu has some of the pages by name too. Its entries are listed down its
+left. One with several pages has them as tabs at its top:
 
-| Group | Pages |
+| Entry | Pages |
 |---|---|
-| **Business** | Company, Stock and Purchasing, Printing |
+| **Company** | Details (Company), Printing |
+| **Stock and Purchasing** | Stock and Purchasing |
 | **Lists** | Categories, Departments, Locations, Taxing Schemes, Units of Measure |
 | **Personal** | My Account, Keyboard |
-| **Connections** | Connected Applications*, Server Certificate* |
-| **System** | Users*, Sign-Ins*, Import and Export*, Backups*, Master Reset*, About |
+| **Connections**\* | Connected Applications*, Server Certificate* |
+| **Users**\* | Users*, Sign-Ins* |
+| **Data**\* | Backups*, Import and Export*, Master Reset* |
+| **About** | About |
 
-\* Only an administrator is shown these.
+\* Only an administrator is shown these. Where this manual says Settings → Printing, it names the page, whichever entry it is in.
 
-**Find a page** by typing in **Search settings**, above the list: a page's name, or anything on it (*VAT*, say). What was found shows under the page's name, and **Enter** opens the first.
+**Find a page** by typing in **Search settings**, above the list: a page's name, or anything on it (*VAT*, say). Under the page's name is what was found, or the entry it is in, and **Enter** opens the first.
 
 Each page has its name at its top and, beside it, who it is for: **Everyone in the business** (kept with the business's data, the same on every computer), **Only you, on every computer** (kept with your account), **Only you, on this computer**, or **This computer**.
 

@@ -112,7 +112,7 @@ Close TinapayanSMS on every computer. On the computer that holds the database, i
 
 ## 4. Settings
 
-The gear at the bottom of the activity bar opens **Settings** in a window of its own over the screen you are on, which stays as you left it, changes not yet saved included. Its pages are listed down its left in groups, the same ones in TinapayanRMS and TinapayanMMS: **Business** (Sales and Dates, Printing), **Lists** (Product Categories), **Personal** (Keyboard) and **System** (Password and Lock, Backups, About). It opens on **Sales and Dates**, and a click on another page shows it.
+The gear at the bottom of the activity bar opens **Settings** in a window of its own over the screen you are on, which stays as you left it, changes not yet saved included. Its pages are listed down its left: **Sales and Dates**, **Printing**, **Product Categories**, **Keyboard**, **Password and Lock**, **Backups** and **About**. It opens on **Sales and Dates**, and a click on another page shows it.
 
 **Find a page** by typing in **Search settings**, above the list: a page's name, or anything on it (*VAT*, say). What was found shows under the page's name, and **Enter** opens the first.
 
@@ -317,7 +317,7 @@ From then on, each TinapayanBMS sync (at the start, every 30 minutes, and its **
 
 ## 11. Vim keys
 
-With **Vim keys** selected in Settings → Keyboard, the keyboard moves round the application: **j**/**k** down and up, **h**/**l** left and right, **gg**/**G** the first and last row, **gt**/**gT** the next and previous screen (with Settings open, its tabs), **H**/**L** Back and Forward, **/** the list's search, **f** labels to click by, **i** to type, **Esc** to stop, **u** undo, **Ctrl+R** redo. **?** shows every key.
+With **Vim keys** selected in Settings → Keyboard, the keyboard moves round the application: **j**/**k** down and up, **h**/**l** left and right, **gg**/**G** the first and last row, **gt**/**gT** the next and previous screen (with Settings open, its pages), **H**/**L** Back and Forward, **/** the list's search, **f** labels to click by, **i** to type, **Esc** to stop, **u** undo, **Ctrl+R** redo. **?** shows every key.
 
 Type **:** and a command, then **Enter**:
 

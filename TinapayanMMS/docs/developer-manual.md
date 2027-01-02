@@ -297,8 +297,8 @@ each such state is still registered as an `IOpenForms`.
 **A record view is registered as `IOpenForms`** beside itself, so the window's Close asks about its unsaved tabs
 (`ServiceRegistrationTests` checks every one is).
 
-**Settings is the dialog the business's apps share**, its pages in the same five groups in each (the repository's
-[ADR 0013](../../docs/adr/0013-settings-in-groups.md)): MMS's are in `Pages/Settings/SettingsPages.cs`, the server's own (Connected
+**Settings is the dialog the business's apps share**, its pages the tabs of a few entries (the repository's
+[ADR 0013](../../docs/adr/0013-settings-in-groups.md) and [0024](../../docs/adr/0024-settings-entries-with-tabs.md)): MMS's are in `Pages/Settings/SettingsPages.cs`, the server's own (Connected
 Apps, Server Certificate, Users, Sign-Ins, Import and Export, Backups, Master Reset) listed for an administrator alone. A page with
 something to save draws a `SettingsSaveBar` at its foot over its state, a `SettingsFormState` or another `ISettingsForm`, and is
 never left with changes unsaved without asking. Its layout is the business's apps' (the shared `base.css`, ADR 0066): a page's cards go one under another in a

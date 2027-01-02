@@ -3,6 +3,8 @@
 Accepted 2026-12-14, the owner: "Proposed a more professional way to organized the settings", then, of the proposal, "yes, but add
 notes to BMS so that it will be a future work there."
 
+**The five groups are now entries with tabs: [ADR 0024](0024-settings-entries-with-tabs.md), 2027-01-02. The rest stands.**
+
 ## Why
 
 Each app listed its tabs in the order they had come: TinapayanRMS had fourteen, with the connection to another app between two

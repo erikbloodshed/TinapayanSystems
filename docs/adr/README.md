@@ -17,7 +17,7 @@ decisions are in its folder's `docs/adr/` (TinapayanRMS and TinapayanMMS have th
 | [0010](0010-a-quick-check-before-a-push.md) | Before a push, only what the change can affect | Accepted 2026-12-13 |
 | [0011](0011-about.md) | Settings' About, the same in the four apps | Accepted 2026-12-14 |
 | [0012](0012-one-file-for-all-the-apps.md) | One setup file for all the apps, beside each app's own | Accepted 2026-12-14 |
-| [0013](0013-settings-in-groups.md) | Settings in the same groups in every app | Accepted 2026-12-14; its pages' sentence and `MoreAbout` replaced by 0015 |
+| [0013](0013-settings-in-groups.md) | Settings in the same groups in every app | Accepted 2026-12-14; its pages' sentence and `MoreAbout` replaced by 0015, its groups by 0024 |
 | [0014](0014-one-manual-for-what-the-apps-share.md) | One developer manual for what the apps' screens share | Accepted 2026-12-22 |
 | [0015](0015-the-screens-dont-explain-themselves.md) | The screens don't explain themselves | Accepted 2026-12-24; its "No order open." replaced by 0017 |
 | [0016](0016-bootstrap-icons.md) | The apps' icons are Bootstrap Icons | Accepted 2026-12-26 |
@@ -28,3 +28,4 @@ decisions are in its folder's `docs/adr/` (TinapayanRMS and TinapayanMMS have th
 | [0021](0021-formal-business-wording.md) | Formal business wording: "the business", never "the shop" | Accepted 2027-01-01 |
 | [0022](0022-the-company-has-a-page-of-its-own.md) | The company's name, address and logo have a Settings page of their own | Accepted 2027-01-01 |
 | [0023](0023-darker-text.md) | Darker text: the theme's own grays, and white on a button in the accent | Accepted 2027-01-02 |
+| [0024](0024-settings-entries-with-tabs.md) | Settings' pages are tabs of fewer entries | Accepted 2027-01-02 |

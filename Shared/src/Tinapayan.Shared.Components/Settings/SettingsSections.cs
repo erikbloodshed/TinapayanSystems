@@ -11,7 +11,7 @@ namespace Tinapayan.Shared.Components.Settings;
 /// A page whose fields have unsaved changes (<see cref="Form"/>) isn't left without asking, whether for another page, by
 /// closing Settings, by a move to another address or by closing the window. One per page the window loads.
 /// </summary>
-/// <param name="pages">The app's pages, each group's in the order it lists them.</param>
+/// <param name="pages">The app's pages, in the order they're listed: an entry is where the first of its pages is.</param>
 /// <param name="services">The page's services, for what's listed for whoever is signed in.</param>
 /// <param name="confirmations">The page's questions.</param>
 /// <param name="notices">The page's notices, to say why a page at work isn't left.</param>
@@ -29,8 +29,12 @@ public sealed class SettingsSections(IReadOnlyList<SettingsPage> pages, IService
     /// <summary>Raised when the dialog opens, closes or shows another page.</summary>
     public event Action? Changed;
 
-    /// <summary>The pages listed now, by group.</summary>
-    public IReadOnlyList<SettingsPage> Pages => [.. pages.Where(page => page.IsListed(services)).OrderBy(page => page.Group)];
+    /// <summary>What's listed now: each group with a page for whoever is signed in, in the order the app first lists one of it.</summary>
+    public IReadOnlyList<SettingsEntry> Entries =>
+        [.. pages.Where(page => page.IsListed(services)).GroupBy(page => page.Group).Select(group => new SettingsEntry(group.Key, [.. group]))];
+
+    /// <summary>The pages listed now, entry by entry.</summary>
+    public IReadOnlyList<SettingsPage> Pages => [.. Entries.SelectMany(entry => entry.Pages)];
 
     /// <summary>The page the dialog shows; null while it's closed.</summary>
     public SettingsPage? Showing { get; private set; }
@@ -71,6 +75,14 @@ public sealed class SettingsSections(IReadOnlyList<SettingsPage> pages, IService
         {
             Show(page);
         }
+    }
+
+    /// <summary>Shows the page after the one showing (1) or the one before (-1), through every entry's tabs, round from the last to the first.</summary>
+    public Task StepAsync(int delta)
+    {
+        var listed = Pages;
+        var at = listed.TakeWhile(page => page != Showing).Count();
+        return Showing is null || at == listed.Count ? Task.CompletedTask : OpenAsync(listed[(at + delta + listed.Count) % listed.Count]);
     }
 
     /// <summary>

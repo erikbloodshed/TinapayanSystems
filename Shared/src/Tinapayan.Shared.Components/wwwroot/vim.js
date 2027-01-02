@@ -507,14 +507,15 @@ window.tinapayanVim = (() => {
     }
 
     // The next of the window's tabs (1) or the one before (-1), round from the last to the first; in an app without them, the next
-    // screen down the activity bar or the one above, its Settings passed over. While Settings is open, its own tabs, and nothing while a question is up over it: a dialog in most of the
-    // apps, a screen with its tabs as links in one.
+    // screen down the activity bar or the one above, its Settings passed over. While Settings is open, its pages, entry by entry and tab by tab, and nothing while a
+    // question is up over it: a dialog in most of the apps, which has a hidden button each way, a screen with its tabs as links in one.
     function stepScreen(delta) {
         const settings = document.querySelector(".settings-dialog.e-popup-open");
         if (settings) {
-            const tabs = scope() === settings ? [...settings.querySelectorAll(".settings-tab")] : [];
-            const current = tabs.findIndex(tab => tab.classList.contains("active"));
-            tabs[(Math.max(current, 0) + delta + tabs.length) % tabs.length]?.click();
+            if (scope() === settings) {
+                settings.querySelector(delta > 0 ? ".settings-step-on" : ".settings-step-back")?.click();
+            }
+
             return;
         }
 

@@ -1,23 +1,28 @@
 using Tinapayan.Shared.Components.App;
 using Tinapayan.Shared.Components.Settings;
+using Tinapayan.Shared.Presentation.Screens;
 using TinapayanRMS.Presentation.Settings;
 
 namespace TinapayanRMS.Components.Pages.Settings;
 
-/// <summary>Settings' pages, in the groups every app's Settings has (the repository's docs/adr/0013-settings-in-groups.md).</summary>
+/// <summary>Settings' pages, by entry (the repository's docs/adr/0024-settings-entries-with-tabs.md).</summary>
 public static class SettingsPages
 {
+    private static readonly SettingsGroup CostingGroup = new("Costing", AppIcon.Calculate);
+
     public static SettingsPage Company { get; } = new(
-        "Company", SettingsGroup.Business, typeof(CompanyPage<CompanyState>),
+        "Company", SettingsGroup.Company, typeof(CompanyPage<CompanyState>),
         "The company's name, address and logo, in the window's title and on each printout.", SettingsReach.Everyone)
     {
+        TabName = "Details",
         Holds = ["Company Name", "Business Name", "Address", "Logo"],
     };
 
     public static SettingsPage Costing { get; } = new(
-        "Costing", SettingsGroup.Business, typeof(CostingDefaults),
+        "Costing", CostingGroup, typeof(CostingDefaults),
         "What a new product's costing starts with, and the rates every product is priced with.", SettingsReach.Everyone)
     {
+        TabName = "Rates",
         Holds =
         [
             "New Products In", "Labor %", "Overhead %", "Administrative %", "Markup %", "Cost Buffer %", "VAT %", "Wastage %", "Price Rounding",
@@ -26,14 +31,14 @@ public static class SettingsPages
     };
 
     public static SettingsPage MonthlyCosts { get; } = new(
-        "Monthly Costs", SettingsGroup.Business, typeof(MonthlyCosts),
+        "Monthly Costs", CostingGroup, typeof(MonthlyCosts),
         "What each month cost the business, and the costing percentages it comes to.", SettingsReach.Everyone)
     {
         Holds = ["Month", "Include", "Ingredients", "Labor", "Overhead", "Admin", "Measured Percentages"],
     };
 
     public static SettingsPage Printing { get; } = new(
-        "Printing", SettingsGroup.Business, typeof(Printing),
+        "Printing", SettingsGroup.Company, typeof(Printing),
         "The paper, and what is on each printout.", SettingsReach.Everyone)
     {
         Holds = ["Paper", "Orientation", "Margins", "Footer Note", "Type Size", "Export to PDF"],
@@ -59,7 +64,7 @@ public static class SettingsPages
         "Units of Measure", SettingsGroup.Lists, typeof(UnitsOfMeasure), "The units recipes and prices are measured in.", SettingsReach.Everyone);
 
     public static SettingsPage Keyboard { get; } = new(
-        "Keyboard", SettingsGroup.Personal, typeof(Keyboard), "Work the application from the keyboard, as the Vim editor is.", SettingsReach.YouOnThisPc)
+        "Keyboard", SettingsGroup.Keyboard, typeof(Keyboard), "Work the application from the keyboard, as the Vim editor is.", SettingsReach.YouOnThisPc)
     {
         Holds = ["Vim keys"],
     };
@@ -71,44 +76,47 @@ public static class SettingsPages
     };
 
     public static SettingsPage PasswordAndLock { get; } = new(
-        "Password and Lock", SettingsGroup.System, typeof(Security), "The application's password, and when the window locks itself.", SettingsReach.Everyone)
+        "Password and Lock", SettingsGroup.PasswordAndLock, typeof(Security), "The application's password, and when the window locks itself.", SettingsReach.Everyone)
     {
         Holds = ["Security", "Change Password", "Auto-Lock"],
     };
 
     public static SettingsPage Backups { get; } = new(
-        "Backups", SettingsGroup.System, typeof(DatabaseBackups), "Copies of all of the application's data, taken each day and when you ask.", SettingsReach.ThisPc)
+        "Backups", SettingsGroup.Data, typeof(DatabaseBackups), "Copies of all of the application's data, taken each day and when you ask.", SettingsReach.ThisPc)
     {
         Holds = ["Back Up Now", "Also Copy To", "Restore", "Restore from File", "Restore as New Database"],
     };
 
     public static SettingsPage Databases { get; } = new(
-        "Databases", SettingsGroup.System, typeof(Databases), "Which set of data the application works in: the business's own, a practice copy, another branch's.",
+        "Databases", SettingsGroup.Data, typeof(Databases), "Which set of data the application works in: the business's own, a practice copy, another branch's.",
         SettingsReach.YouOnThisPc)
     {
         Holds = ["Open Now", "New Empty Database"],
     };
 
     public static SettingsPage StartOver { get; } = new(
-        "Reset Database", SettingsGroup.System, typeof(StartOver), "Empties the database, as a new one is.", SettingsReach.Everyone)
+        "Reset Database", SettingsGroup.Data, typeof(StartOver), "Empties the database, as a new one is.", SettingsReach.Everyone)
     {
         Holds = ["Reset", "Delete everything"],
         ClearsData = true,
     };
 
     public static SettingsPage About { get; } = new(
-        "About", SettingsGroup.System, typeof(AboutApp), "The application's version, and the database and servers it uses.", SettingsReach.ThisPc)
+        "About", SettingsGroup.About, typeof(AboutApp), "The application's version, and the database and servers it uses.", SettingsReach.ThisPc)
     {
         Holds = ["Version", "PostgreSQL", "Server address"],
     };
 
-    /// <summary>Every page, in the order its group lists it.</summary>
+    /// <summary>Every page, in the order they're listed: an entry is where the first of its pages is.</summary>
     public static IReadOnlyList<SettingsPage> All { get; } =
     [
-        Company, Costing, MonthlyCosts, Printing,
+        Company, Printing,
+        Costing, MonthlyCosts,
         MaterialCategories, ProductCategories, ProductTags, RecipeRoles, UnitsOfMeasure,
         Keyboard,
         Mms,
-        PasswordAndLock, Backups, Databases, StartOver, About,
+        PasswordAndLock,
+        Backups, Databases, StartOver,
+        About,
     ];
 }

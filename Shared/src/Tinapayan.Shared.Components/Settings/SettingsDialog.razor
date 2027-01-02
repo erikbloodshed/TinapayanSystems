@@ -5,9 +5,9 @@
 @inject IJSRuntime Browser
 @inject Serilog.ILogger Logger
 
-@* Settings, a dialog over the screen it was opened from, which stays as it was, unsaved edits and all: the app's pages listed
-   down the left, by group (docs/adr/0013-settings-in-groups.md), under a box that searches them, and the one picked beside them,
-   under its heading. Its ✕ closes it, and so does a move to another address (the activity bar, Find, Back, Forward), once a page
+@* Settings, a dialog over the screen it was opened from, which stays as it was, unsaved edits and all: an entry for each subject
+   down the left (docs/adr/0024-settings-entries-with-tabs.md), under a box that searches the pages, and the one picked beside them,
+   under its heading, its pages as tabs there when it has more than one. Its ✕ closes it, and so does a move to another address (the activity bar, Find, Back, Forward), once a page
    with unsaved changes has had them saved or put back (SettingsSections.MayLeaveAsync); Esc doesn't, as a stray one while typing
    would ask each time. While a page is at work (a backup, a restore) nothing leaves it or closes it: what it asks next needs its page
    there to answer.
@@ -24,31 +24,56 @@
         <Content>
             @if (Sections.Showing is { } showing)
             {
+                var entries = Sections.Entries;
+                var open = entries.FirstOrDefault(entry => entry.Pages.Contains(showing)) ?? new SettingsEntry(showing.Group, [showing]);
                 <div class="settings-nav">
                     <TextField Value="@_query" ValueChanged="Search" OnEnter="OpenFirstFoundAsync" CssClass="settings-search" Placeholder="Search settings" />
                     <nav class="settings-tabs" aria-label="Settings">
-                        @foreach (var group in Found().GroupBy(found => found.Page.Group))
+                        @if (!IsSearching)
                         {
-                            <h3 @key="group.Key" class="settings-group">@group.Key.ToString()</h3>
-                            @foreach (var (listed, holds) in group)
+                            @foreach (var entry in entries)
                             {
-                                <button @key="listed" type="button" class="@TabClass(listed, showing)" aria-current="@(listed == showing ? "page" : null)"
-                                        autofocus="@(listed == showing)" @onclick="() => Sections.OpenAsync(listed)">@listed.Name@if (holds.Length > 0)
-                                    {
-                                        <span class="settings-found">@holds</span>
-                                    }</button>
+                                <button @key="entry.Group" type="button" class="@TabClass("settings-tab", entry == open, !entry.HasTabs && entry.Pages[0].ClearsData)"
+                                        aria-current="@(entry == open ? "page" : null)" autofocus="@(entry == open)"
+                                        @onclick="() => OpenEntryAsync(entry)"><Icon Of="entry.Group.Icon" />@entry.Name</button>
                             }
                         }
-                        @if (!Found().Any())
+                        else
                         {
-                            <p class="settings-none-found">No matches.</p>
+                            @foreach (var (listed, under) in Found(entries))
+                            {
+                                <button @key="listed" type="button" class="@TabClass("settings-tab", listed == showing, listed.ClearsData)"
+                                        aria-current="@(listed == showing ? "page" : null)" @onclick="() => Sections.OpenAsync(listed)">
+                                    <span>@listed.Name@if (under.Length > 0)
+                                    {
+                                        <span class="settings-found">@under</span>
+                                    }</span>
+                                </button>
+                            }
+                            @if (!Found(entries).Any())
+                            {
+                                <p class="settings-none-found">No matches.</p>
+                            }
                         }
                     </nav>
+                    @* What the Vim keys' gt and gT click (vim.js): the pages of an entry not showing have no tab on the page to. *@
+                    <button type="button" class="settings-step-back" hidden @onclick="() => Sections.StepAsync(-1)"></button>
+                    <button type="button" class="settings-step-on" hidden @onclick="() => Sections.StepAsync(1)"></button>
                 </div>
                 <div class="settings-tab-page">
                     <header class="settings-page-header">
-                        <h2 class="settings-page-name">@showing.Name</h2>
+                        <h2 class="settings-page-name">@open.Name</h2>
                         <span class="settings-reach" data-title="@ReachTooltip(showing.Reach)">@ReachText(showing.Reach)</span>
+                        @if (open.HasTabs)
+                        {
+                            <nav class="settings-page-tabs" aria-label="@open.Name">
+                                @foreach (var tab in open.Pages)
+                                {
+                                    <button @key="tab" type="button" class="@TabClass("settings-page-tab", tab == showing, tab.ClearsData)"
+                                            aria-current="@(tab == showing ? "page" : null)" @onclick="() => Sections.OpenAsync(tab)">@tab.TabName</button>
+                                }
+                            </nav>
+                        }
                     </header>
                     @* A page that fails gives way to a panel saying so, the list and the other pages still working. *@
                     <ScreenErrorBoundary @key="showing">
@@ -95,20 +120,29 @@
         }
     }
 
-    /// <summary>The pages to list, each with the name of what's on it that the search found, empty for its own name.</summary>
-    private IEnumerable<(SettingsPage Page, string Holds)> Found() =>
-        from page in Sections.Pages
+    private bool IsSearching => !string.IsNullOrWhiteSpace(_query);
+
+    /// <summary>
+    /// The pages the search finds, each with what goes under its name: what's on it that was found, or the entry it's a tab of.
+    /// </summary>
+    private IEnumerable<(SettingsPage Page, string Under)> Found(IReadOnlyList<SettingsEntry> entries) =>
+        from entry in entries
+        from page in entry.Pages
         let holds = page.Find(_query)
         where holds is not null
-        select (page, holds);
+        select (page, holds.Length == 0 && entry.HasTabs && entry.Name != page.Name ? entry.Name : holds);
 
     private void Search(string query) => _query = query;
 
     private Task OpenFirstFoundAsync() =>
-        _query.Length > 0 && Found().FirstOrDefault().Page is { } page ? Sections.OpenAsync(page) : Task.CompletedTask;
+        IsSearching && Found(Sections.Entries).FirstOrDefault().Page is { } page ? Sections.OpenAsync(page) : Task.CompletedTask;
 
-    private static string TabClass(SettingsPage page, SettingsPage showing) =>
-        $"settings-tab{(page == showing ? " active" : null)}{(page.ClearsData ? " clears-data" : null)}";
+    // An entry opens on its first tab; the one showing stays on the tab it's on.
+    private Task OpenEntryAsync(SettingsEntry entry) =>
+        Sections.Showing is { } showing && entry.Pages.Contains(showing) ? Task.CompletedTask : Sections.OpenAsync(entry.Pages[0]);
+
+    private static string TabClass(string kind, bool isActive, bool clearsData) =>
+        $"{kind}{(isActive ? " active" : null)}{(clearsData ? " clears-data" : null)}";
 
     private static string ReachText(SettingsReach reach) => reach switch
     {

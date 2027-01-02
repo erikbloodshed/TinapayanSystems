@@ -608,21 +608,17 @@ html, body {
     scrollbar-width: thin;
 }
 
-/* Closer together than a short list's, so a long one shows whole in most windows. */
-.settings-nav .settings-tab {
-    padding-block: 2px;
+/* An entry: its icon, then its name. */
+.settings-dialog .settings-tab {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding-block: 7px;
 }
 
-.settings-group {
+.settings-dialog .settings-tab > .glyph {
     flex: none;
-    margin: 8px 10px 0;
-    color: var(--muted-foreground);
-    font-size: 12px;
-    font-weight: 600;
-}
-
-.settings-group:first-child {
-    margin-top: 4px;
+    font-size: 16px;
 }
 
 /* What's on a page that a search found it by, under its name. */
@@ -639,8 +635,59 @@ html, body {
     font-size: 13px;
 }
 
+/* An entry's pages, as tabs under its name, on a line across the page. */
+.settings-page-tabs {
+    display: flex;
+    flex: 1 0 100%;
+    gap: 4px;
+    margin: 0 -40px 0 -10px; /* over the room the heading leaves the ✕, and its first name under the heading's */
+    overflow-x: auto;
+    scrollbar-width: thin;
+}
+
+.settings-page-tab {
+    flex: none;
+    padding: 6px 10px;
+    border: none;
+    border-bottom: 2px solid transparent;
+    background: none;
+    color: var(--muted-foreground);
+    font: inherit;
+    cursor: pointer;
+}
+
+.settings-page-tab:not(.active):hover {
+    color: var(--heading-foreground);
+    border-bottom-color: var(--card-border);
+}
+
+.settings-page-tab:focus-visible {
+    outline: 2px solid var(--color-sf-primary);
+    outline-offset: -2px;
+}
+
+.settings-page-tab.active {
+    color: var(--accent-foreground);
+    border-bottom-color: currentColor;
+    font-weight: 600;
+}
+
+.settings-page-header:has(.settings-page-tabs) {
+    flex-wrap: wrap;
+    row-gap: 8px;
+    padding-bottom: 0;
+    margin-bottom: 16px;
+    border-bottom: 1px solid var(--card-border);
+}
+
+/* A box the cursor moves to stops clear of the tabs too. */
+.settings-tab-page:has(.settings-page-tabs) {
+    scroll-padding-top: 96px;
+}
+
 /* A page that clears the app's data. */
 .settings-tab.clears-data,
+.settings-page-tab.clears-data,
 .clears-data-card .section-header {
     color: var(--color-sf-danger);
 }

@@ -17,14 +17,35 @@ public class SettingsSectionsTests
         new(TestPages.All, new ServiceCollection().AddSingleton(_signedIn).BuildServiceProvider(), new Confirmations(), new Notices());
 
     [Test]
-    public void Its_pages_are_by_group_and_only_those_for_whoever_is_signed_in()
+    public void Its_pages_are_by_entry_and_only_those_for_whoever_is_signed_in()
     {
         var sections = NewSections();
         sections.Pages.Should().Equal(TestPages.Rates, TestPages.Units, TestPages.Reset);
+        sections.Entries.Select(entry => (entry.Name, entry.HasTabs)).Should().Equal([("Rates", false), ("Units", false), ("Reset", false)], "an entry of one page has its name");
 
         _signedIn.IsAdministrator = true;
 
-        sections.Pages.Should().Equal(TestPages.Rates, TestPages.Units, TestPages.Users, TestPages.Reset);
+        sections.Pages.Should().Equal(TestPages.Rates, TestPages.Users, TestPages.Reset, TestPages.Units);
+        sections.Entries.Select(entry => (entry.Name, entry.HasTabs)).Should().Equal(("Rates", false), ("Data", true), ("Units", false));
+    }
+
+    [Test]
+    public async Task It_steps_through_every_page_tabs_too_and_round()
+    {
+        _signedIn.IsAdministrator = true;
+        var sections = NewSections();
+        await sections.StepAsync(1);
+        sections.Showing.Should().BeNull("there is nothing to step from while it is closed");
+        sections.Open();
+
+        var shown = new List<string>();
+        foreach (var delta in new[] { 1, 1, 1, 1, -1, -1 })
+        {
+            await sections.StepAsync(delta);
+            shown.Add(sections.Showing!.Name);
+        }
+
+        shown.Should().Equal("Users", "Reset", "Units", "Rates", "Units", "Reset");
     }
 
     [Test]

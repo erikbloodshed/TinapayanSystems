@@ -69,8 +69,9 @@ does. To check the build the business will run, install it into a trial folder (
 Addresses: `home`, `raw-materials`, `sub-recipes`, `products` (each a record view: `products/<id>` opens a record in the tab
 showing, or goes to the tab that has it, and `products/new/<n>` shows a new record's form), `reports/product-costs` and the other reports, `price-simulator`,
 and `not-found`. Settings has no address: it's a dialog over the screen (`.settings-dialog.e-popup-open`), opened from the
-Menu (`#main-menu-button` or F10, then `.main-menu-module:has-text('Settings')` and `.main-menu-entry:has-text('All Settings')`), its tabs
-`.settings-dialog .settings-tab` (the one shown `.active`), closed by its ✕ (`.settings-dialog .e-dlg-closeicon-btn`), not
+Menu (`#main-menu-button` or F10, then `.main-menu-module:has-text('Settings')` and `.main-menu-entry:has-text('All Settings')`), its entries
+`.settings-dialog .settings-tab` (the one shown `.active`), an entry's pages
+`.settings-page-tab`, closed by its ✕ (`.settings-dialog .e-dlg-closeicon-btn`), not
 Escape. Print has no address either: it's a dialog over the screen
 (`.print-dialog.e-popup-open`), opened by a screen's Print button and closed by Escape. Useful selectors: `text=<label>`,
 `button[aria-label='Close']` (the title bar's buttons are named: Find, Lock, Minimize, Maximize, Close),

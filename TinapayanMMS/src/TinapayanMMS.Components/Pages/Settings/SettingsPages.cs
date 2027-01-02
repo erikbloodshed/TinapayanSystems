@@ -1,27 +1,33 @@
 using Tinapayan.Shared.Components.App;
 using Tinapayan.Shared.Components.Settings;
+using Tinapayan.Shared.Presentation.Screens;
 using TinapayanMMS.Presentation.App;
 using TinapayanMMS.Presentation.Settings;
 
 namespace TinapayanMMS.Components.Pages.Settings;
 
 /// <summary>
-/// Settings' pages, in the groups every app's Settings has (the repository's docs/adr/0013-settings-in-groups.md). The server's
+/// Settings' pages, by entry (the repository's docs/adr/0024-settings-entries-with-tabs.md). The server's
 /// own are an administrator's alone.
 /// </summary>
 public static class SettingsPages
 {
+    private static readonly SettingsGroup StockGroup = new("Stock and Purchasing", AppIcon.Items);
+
+    private static readonly SettingsGroup UsersGroup = new("Users", AppIcon.Users);
+
     private static readonly Func<IServiceProvider, bool> Administrators = services => services.GetRequiredService<CurrentUserState>().IsAdministrator;
 
     public static SettingsPage Company { get; } = new(
-        "Company", SettingsGroup.Business, typeof(CompanyPage<CompanyState>),
+        "Company", SettingsGroup.Company, typeof(CompanyPage<CompanyState>),
         "The company's name, address and logo, in the window's title and on each printout.", SettingsReach.Everyone)
     {
+        TabName = "Details",
         Holds = ["Company Name", "Business Name", "Address", "Logo"],
     };
 
     public static SettingsPage StockAndPurchasing { get; } = new(
-        "Stock and Purchasing", SettingsGroup.Business, typeof(Stores),
+        "Stock and Purchasing", StockGroup, typeof(Stores),
         "What receiving asks for, and whether stock may go below 0.",
         SettingsReach.Everyone)
     {
@@ -29,7 +35,7 @@ public static class SettingsPages
     };
 
     public static SettingsPage Printing { get; } = new(
-        "Printing", SettingsGroup.Business, typeof(Printing), "The paper, and what is on each printout.", SettingsReach.Everyone)
+        "Printing", SettingsGroup.Company, typeof(Printing), "The paper, and what is on each printout.", SettingsReach.Everyone)
     {
         Holds = ["Paper", "Orientation", "Margins", "Footer Note", "Type Size"],
     };
@@ -82,14 +88,14 @@ public static class SettingsPages
     };
 
     public static SettingsPage Users { get; } = new(
-        "Users", SettingsGroup.System, typeof(Users), "Who can sign in, and what each may see and change.", SettingsReach.Everyone)
+        "Users", UsersGroup, typeof(Users), "Who can sign in, and what each may see and change.", SettingsReach.Everyone)
     {
         Holds = ["New User", "Password", "Administrator", "Rights"],
         IsListed = Administrators,
     };
 
     public static SettingsPage SignIns { get; } = new(
-        "Sign-Ins", SettingsGroup.System, typeof(SignIns), "Who is signed in now, how long a sign-in lasts, and when an idle window locks.",
+        "Sign-Ins", UsersGroup, typeof(SignIns), "Who is signed in now, how long a sign-in lasts, and when an idle window locks.",
         SettingsReach.Everyone)
     {
         Holds = ["Signed In", "Sign-In Hours", "Lock After", "Auto-Lock"],
@@ -97,21 +103,21 @@ public static class SettingsPages
     };
 
     public static SettingsPage ImportAndExport { get; } = new(
-        "Import and Export", SettingsGroup.System, typeof(Data), "Items, suppliers and stock, to and from files Excel opens.", SettingsReach.Everyone)
+        "Import and Export", SettingsGroup.Data, typeof(Data), "Items, suppliers and stock, to and from files Excel opens.", SettingsReach.Everyone)
     {
         Holds = ["CSV files", "Excel", "Opening stock", "Supplier Catalogs"],
         IsListed = Administrators,
     };
 
     public static SettingsPage Backups { get; } = new(
-        "Backups", SettingsGroup.System, typeof(ServerBackups), "Copies of all of MMS's data, taken by the server and kept on its computer.", SettingsReach.Everyone)
+        "Backups", SettingsGroup.Data, typeof(ServerBackups), "Copies of all of MMS's data, taken by the server and kept on its computer.", SettingsReach.Everyone)
     {
         Holds = ["Back Up Now", "Also Copy To"],
         IsListed = Administrators,
     };
 
     public static SettingsPage MasterReset { get; } = new(
-        "Master Reset", SettingsGroup.System, typeof(MasterReset), "Restores MMS to its state when it was installed.", SettingsReach.Everyone)
+        "Master Reset", SettingsGroup.Data, typeof(MasterReset), "Restores MMS to its state when it was installed.", SettingsReach.Everyone)
     {
         Holds = ["Delete everything", "Start over"],
         IsListed = Administrators,
@@ -119,18 +125,21 @@ public static class SettingsPages
     };
 
     public static SettingsPage About { get; } = new(
-        "About", SettingsGroup.System, typeof(AboutApp), "The application's version, and the server and database it uses.", SettingsReach.ThisPc)
+        "About", SettingsGroup.About, typeof(AboutApp), "The application's version, and the server and database it uses.", SettingsReach.ThisPc)
     {
         Holds = ["Version", "PostgreSQL", "Server address"],
     };
 
-    /// <summary>Every page, in the order its group lists it.</summary>
+    /// <summary>Every page, in the order they're listed: an entry is where the first of its pages is.</summary>
     public static IReadOnlyList<SettingsPage> All { get; } =
     [
-        Company, StockAndPurchasing, Printing,
+        Company, Printing,
+        StockAndPurchasing,
         Categories, Departments, Locations, TaxingSchemes, UnitsOfMeasure,
         MyAccount, Keyboard,
         ConnectedApps, ServerCertificate,
-        Users, SignIns, ImportAndExport, Backups, MasterReset, About,
+        Users, SignIns,
+        Backups, ImportAndExport, MasterReset,
+        About,
     ];
 }

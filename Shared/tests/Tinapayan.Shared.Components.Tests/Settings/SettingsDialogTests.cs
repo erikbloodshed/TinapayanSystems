@@ -12,7 +12,7 @@ using Tinapayan.Shared.Presentation.Screens;
 namespace Tinapayan.Shared.Components.Tests.Settings;
 
 /// <summary>
-/// The Settings dialog (SettingsDialog over SettingsSections): its pages by group down the left, the one picked beside them; a
+/// The Settings dialog (SettingsDialog over SettingsSections): an entry a subject down the left, its pages as tabs beside them; a
 /// page with unsaved changes asks before it's left, however it's left; its ✕ or a move to another address closes it, unless a
 /// page is at work; and the screens under it are told once its page has gone.
 /// </summary>
@@ -20,6 +20,7 @@ public sealed class SettingsDialogTests : IAsyncDisposable
 {
     private readonly BunitContext _context = AppServices.NewContext();
     private readonly Busy _busy = new();
+    private readonly SignedIn _signedIn = new();
     private readonly RatesState _rates = new();
     private readonly SettingsSections _sections;
     private readonly Confirmations _questions;
@@ -27,7 +28,7 @@ public sealed class SettingsDialogTests : IAsyncDisposable
 
     public SettingsDialogTests()
     {
-        _context.Services.AddSingleton(new SignedIn());
+        _context.Services.AddSingleton(_signedIn);
         _context.Services.AddSettingsDialog(TestPages.All);
         _context.Services.AddScoped(_ => _rates);
         _context.Services.AddScoped<IBusyWork>(_ => _busy);
@@ -40,12 +41,14 @@ public sealed class SettingsDialogTests : IAsyncDisposable
     public ValueTask DisposeAsync() => _context.DisposeAsync();
 
     [Test]
-    public async Task It_lists_the_pages_by_group_and_shows_the_one_picked_under_its_heading()
+    public async Task It_lists_an_entry_a_subject_and_shows_the_one_picked_under_its_heading()
     {
         await _dialog.InvokeAsync(() => _sections.Open());
 
         await _dialog.WaitForAssertionAsync(() => _dialog.Find(".settings-tab.active").TextContent.Should().Be("Rates"));
-        _dialog.FindAll(".settings-group, .settings-tab").Select(line => line.TextContent).Should().Equal("Business", "Rates", "Lists", "Units", "System", "Reset");
+        _dialog.FindAll(".settings-tab").Select(line => line.TextContent).Should().Equal("Rates", "Units", "Reset");
+        _dialog.FindAll(".settings-tab .bi-calculator").Should().ContainSingle("an entry has its group's icon");
+        _dialog.FindAll(".settings-page-tab").Should().BeEmpty("an entry of one page has no tabs");
         _dialog.Find(".settings-tab.clears-data").TextContent.Should().Be("Reset");
 
         await PickAsync("Units");
@@ -54,6 +57,56 @@ public sealed class SettingsDialogTests : IAsyncDisposable
         _dialog.Find(".settings-page-name").TextContent.Should().Be("Units");
         _dialog.Find(".settings-page-header").TextContent.Should().NotContain("What things are measured in.", "a page's sentence is only for the search");
         _dialog.Find(".settings-reach").TextContent.Should().Be("Everyone in the business");
+    }
+
+    [Test]
+    public async Task An_entry_of_more_than_one_page_has_them_as_tabs_and_opens_on_the_first()
+    {
+        _signedIn.IsAdministrator = true;
+        await _dialog.InvokeAsync(() => _sections.Open());
+
+        await PickAsync("Data");
+
+        await _dialog.WaitForAssertionAsync(() => Tabs().Should().Equal("Users", "Wipe"));
+        _sections.Showing.Should().Be(TestPages.Users);
+        _dialog.Find(".settings-page-name").TextContent.Should().Be("Data");
+        _dialog.Find(".settings-page-tab.clears-data").TextContent.Should().Be("Wipe");
+
+        await _dialog.Find(".settings-page-tab.clears-data").ClickAsync(new MouseEventArgs());
+        _sections.Showing.Should().Be(TestPages.Reset);
+        await _dialog.WaitForAssertionAsync(() => _dialog.Find(".settings-page-tab.active").TextContent.Should().Be("Wipe"));
+        _dialog.Find(".settings-tab.active").TextContent.Should().Be("Data");
+
+        await PickAsync("Data");
+        _sections.Showing.Should().Be(TestPages.Reset, "the entry showing stays on its tab");
+
+        string[] Tabs() => [.. _dialog.FindAll(".settings-page-tab").Select(tab => tab.TextContent)];
+    }
+
+    [Test]
+    public async Task Search_says_which_entry_a_tab_found_by_its_name_is_in()
+    {
+        _signedIn.IsAdministrator = true;
+        await _dialog.InvokeAsync(() => _sections.Open());
+
+        await (await _dialog.WaitForElementAsync(".settings-search input")).InputAsync("reset");
+
+        _dialog.Find(".settings-tab").FirstElementChild!.FirstChild!.TextContent.Should().Be("Reset");
+        _dialog.Find(".settings-found").TextContent.Should().Be("Data");
+    }
+
+    // The Vim keys' gt and gT click these: a page's tab isn't on the page while another entry shows.
+    [Test]
+    public async Task Its_hidden_buttons_step_to_the_next_page_and_back()
+    {
+        await _dialog.InvokeAsync(() => _sections.Open());
+        await _dialog.WaitForElementAsync(".settings-step-on");
+
+        await _dialog.Find(".settings-step-on").ClickAsync(new MouseEventArgs());
+        _sections.Showing.Should().Be(TestPages.Units);
+
+        await _dialog.Find(".settings-step-back").ClickAsync(new MouseEventArgs());
+        _sections.Showing.Should().Be(TestPages.Rates);
     }
 
     [Test]

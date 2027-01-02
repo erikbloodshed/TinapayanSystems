@@ -164,15 +164,22 @@ async function smoke(page, quiet) {
     console.log('FAIL the Menu didn\'t open Settings');
     failures++;
   } else {
-    const tabs = await page.evaluate(() => [...document.querySelectorAll('.settings-dialog .settings-tab')].map(t => t.textContent.trim()));
-    for (const [index, tab] of tabs.entries()) {
-      await page.evaluate(at => document.querySelectorAll('.settings-dialog .settings-tab')[at].click(), index);
+    // Each entry of its list, then each tab of an entry that has them.
+    const namesOf = selector => page.evaluate(of => [...document.querySelectorAll('.settings-dialog ' + of)].map(t => t.textContent.trim()), selector);
+    const show = async (selector, index, name) => {
+      await page.evaluate(([of, at]) => document.querySelectorAll('.settings-dialog ' + of)[at].click(), [selector, index]);
       await settle();
-      const shown = await page.evaluate(() => document.querySelector('.settings-dialog .settings-tab.active')?.textContent.trim());
-      await check(`settings: ${tab}`);
-      if (shown !== tab) {
-        console.log(`FAIL settings: ${tab} was not shown (${shown ?? 'none'} was)`);
+      const shown = await page.evaluate(of => document.querySelector(`.settings-dialog ${of}.active`)?.textContent.trim(), selector);
+      await check(`settings: ${name}`);
+      if (shown !== name) {
+        console.log(`FAIL settings: ${name} was not shown (${shown ?? 'none'} was)`);
         failures++;
+      }
+    };
+    for (const [index, entry] of (await namesOf('.settings-tab')).entries()) {
+      await show('.settings-tab', index, entry);
+      for (const [at, tab] of (await namesOf('.settings-page-tab')).entries()) {
+        await show('.settings-page-tab', at, tab);
       }
     }
     await page.evaluate(() => document.querySelector('.settings-dialog .e-dlg-closeicon-btn').click());

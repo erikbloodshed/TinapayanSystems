@@ -16,4 +16,7 @@ public class SettingsPageTests
     [Arguments("vat printer", null)]
     public void It_finds_a_page_by_its_name_by_whats_on_it_then_by_what_its_for(string query, string? holds) =>
         TestPages.Rates.Find(query).Should().Be(holds);
+
+    [Test]
+    public void It_finds_a_page_by_the_name_on_its_tab() => TestPages.Reset.Find("wipe").Should().Be("");
 }

@@ -23,7 +23,7 @@ public class SettingsDialogTests
     }
 
     [Test]
-    public async Task It_lists_the_pages_by_group_and_opens_on_Sales_and_Dates()
+    public async Task It_lists_the_pages_and_opens_on_Sales_and_Dates()
     {
         await using var context = NewContext();
         var sections = context.Services.GetRequiredService<SettingsSections>();
@@ -32,8 +32,8 @@ public class SettingsDialogTests
         await dialog.InvokeAsync(() => sections.Open());
 
         await dialog.WaitForAssertionAsync(() => dialog.Find(".settings-tab.active").TextContent.Should().Be("Sales and Dates"));
-        dialog.FindAll(".settings-group, .settings-tab").Select(line => line.TextContent).Should().Equal(
-            "Business", "Sales and Dates", "Printing", "Lists", "Product Categories", "Personal", "Keyboard", "System", "Password and Lock", "Backups", "About");
+        dialog.FindAll(".settings-tab").Select(line => line.TextContent).Should().Equal(
+            "Sales and Dates", "Printing", "Product Categories", "Keyboard", "Password and Lock", "Backups", "About");
     }
 
     [Test]

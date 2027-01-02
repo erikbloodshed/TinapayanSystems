@@ -11,16 +11,19 @@ namespace TinapayanMMS.Components.Tests.Pages.Settings;
 public class SettingsDialogTests
 {
     [Test]
-    public async Task An_administrator_is_shown_every_page_by_group()
+    public async Task An_administrator_is_shown_every_page_by_entry()
     {
         await using var context = AppServices.NewContext().RenderingAsTheWebView();
 
         (await ListedAsync(context)).Should().Equal(
-            "Business", "Company", "Stock and Purchasing", "Printing",
-            "Lists", "Categories", "Departments", "Locations", "Taxing Schemes", "Units of Measure",
-            "Personal", "My Account", "Keyboard",
-            "Connections", "Connected Applications", "Server Certificate",
-            "System", "Users", "Sign-Ins", "Import and Export", "Backups", "Master Reset", "About");
+            "Company: Details, Printing",
+            "Stock and Purchasing",
+            "Lists: Categories, Departments, Locations, Taxing Schemes, Units of Measure",
+            "Personal: My Account, Keyboard",
+            "Connections: Connected Applications, Server Certificate",
+            "Users: Users, Sign-Ins",
+            "Data: Backups, Import and Export, Master Reset",
+            "About");
     }
 
     [Test]
@@ -30,10 +33,11 @@ public class SettingsDialogTests
         context.SignedInAs(new SignedInUser(2, "ana", "Ana (test)", false, []));
 
         (await ListedAsync(context)).Should().Equal(
-            "Business", "Company", "Stock and Purchasing", "Printing",
-            "Lists", "Categories", "Departments", "Locations", "Taxing Schemes", "Units of Measure",
-            "Personal", "My Account", "Keyboard",
-            "System", "About");
+            "Company: Details, Printing",
+            "Stock and Purchasing",
+            "Lists: Categories, Departments, Locations, Taxing Schemes, Units of Measure",
+            "Personal: My Account, Keyboard",
+            "About");
     }
 
     [Test]
@@ -58,7 +62,8 @@ public class SettingsDialogTests
         var sections = context.Services.GetRequiredService<SettingsSections>();
         var dialog = context.Render<SettingsDialog>();
         await dialog.InvokeAsync(() => sections.OpenAsync(SettingsPages.Keyboard));
-        await dialog.WaitForAssertionAsync(() => dialog.Find(".settings-tab.active").TextContent.Should().Be("Keyboard"));
-        return dialog.FindAll(".settings-group, .settings-tab").Select(line => line.TextContent);
+        await dialog.WaitForAssertionAsync(() => dialog.Find(".settings-page-tab.active").TextContent.Should().Be("Keyboard"));
+        dialog.FindAll(".settings-tab").Select(line => line.TextContent).Should().Equal(sections.Entries.Select(entry => entry.Name));
+        return sections.Entries.Select(entry => entry.HasTabs ? $"{entry.Name}: {string.Join(", ", entry.Pages.Select(page => page.TabName))}" : entry.Name);
     }
 }

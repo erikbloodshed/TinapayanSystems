@@ -65,7 +65,8 @@ view in `recordScreens` too.
 Addresses: `sales-orders` (a record view: `sales-orders/<id>` an order, `sales-orders/new/<n>` a new one's tab),
 `customers` and `products` (record views the same), `reports` and `not-found`. Settings has no address: it's a dialog over the
 screen (`.settings-dialog.e-popup-open`), opened by the activity bar's gear (`button.activity-item[aria-label='Settings']`,
-clicked with `element.click()`), its tabs `.settings-dialog .settings-tab` (the one shown `.active`), closed by its ✕
+clicked with `element.click()`), its entries `.settings-dialog .settings-tab` (the one shown `.active`), an entry's pages
+`.settings-page-tab`, closed by its ✕
 (`.settings-dialog .e-dlg-closeicon-btn`), not Escape. Useful selectors: `text=<label>`, the title bar's named
 buttons (`button[aria-label='Find']`, Lock, Back, Forward, Minimize, Maximize, Close), `.activity-item[aria-label='Customers']`
 (the activity bar's icons, down the left edge), `#tree-record-<id>` (a record's row in a list: a click opens the preview

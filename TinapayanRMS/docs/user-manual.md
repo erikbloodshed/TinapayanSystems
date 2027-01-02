@@ -260,7 +260,7 @@ While a picker's list is open, **Ctrl+J** and **Ctrl+K** move down and up it, li
 - **gg** and **G**: the first and last row.
 - **0** and **$**: the first and last column of a table, or the start and end of a field.
 - **J** and **K**: leave the list or table, for the control after it or before it.
-- **gt** and **gT**: the next and previous of the window's tabs, round from the last to the first. With Settings open, they move through its tabs instead.
+- **gt** and **gT**: the next and previous of the window's tabs, round from the last to the first. With Settings open, they move through its pages instead.
 - **H** and **L**: Back and Forward, like **Alt+Left** and **Alt+Right**.
 - **/**: the search box of the list on screen.
 - **f**: puts a small yellow label on everything you can click. Type a label to click its item. Esc takes the labels away.
@@ -327,19 +327,22 @@ You do not have to finish each list before moving on. You can add a category or 
 
 ## 4. Settings
 
-Choose **All Settings** in the Menu, under **Settings**; the Menu has most of the pages by name too. It opens in a window of its own over the screen you are on, which stays as you left it, changes not yet saved included. Its pages are listed down its left in five groups, the same ones in TinapayanMMS and TinapayanSMS:
+Choose **All Settings** in the Menu, under **Settings**; the Menu has most of the pages by name too. It opens in a window of its own over the screen you are on, which stays as you left it, changes not yet saved included. Its entries are listed down its left. One with several pages has them as tabs at its top:
 
-| Group | Pages |
+| Entry | Pages |
 |---|---|
-| **Business** | [Company](#company), [Costing](#costing), [Monthly Costs](#monthly-costs), [Printing](#printing) |
+| **Company** | Details ([Company](#company)), [Printing](#printing) |
+| **Costing** | Rates ([Costing](#costing)), [Monthly Costs](#monthly-costs) |
 | **Lists** | [Material Categories](#material-categories), [Product Categories](#product-categories), [Product Tags](#product-tags), [Recipe Roles](#recipe-roles), [Units of Measure](#units-of-measure) |
-| **Personal** | [Keyboard](#keyboard) |
-| **Connections** | [TinapayanMMS](#tinapayanmms) |
-| **System** | [Password and Lock](#password-and-lock), [Backups](#backups), [Databases](#databases), [Reset Database](#reset-database), [About](#about) |
+| **Keyboard** | [Keyboard](#keyboard) |
+| **TinapayanMMS** | [TinapayanMMS](#tinapayanmms) |
+| **Password and Lock** | [Password and Lock](#password-and-lock) |
+| **Data** | [Backups](#backups), [Databases](#databases), [Reset Database](#reset-database) |
+| **About** | [About](#about) |
 
-It opens on the first page, and a click on another shows it.
+It opens on the first page, and a click on another entry or tab shows it. Where this manual says Settings → Printing, it names the page, whichever entry it is in.
 
-**Find a page** by typing in **Search settings**, above the list: a page's name, or anything on it (*VAT*, say). What was found shows under the page's name, and **Enter** opens the first.
+**Find a page** by typing in **Search settings**, above the list: a page's name, or anything on it (*VAT*, say). Under the page's name is what was found, or the entry it is in, and **Enter** opens the first.
 
 Each page has its name at its top and, at the right, who it is for: **Everyone in the business** (kept with the business's data, the same on every computer), **Only you, on this computer**, or **This computer**.
 
