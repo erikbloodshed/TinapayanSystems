@@ -23,7 +23,8 @@ decisions are in its folder's `docs/adr/` (TinapayanRMS and TinapayanMMS have th
 | [0016](0016-bootstrap-icons.md) | The apps' icons are Bootstrap Icons | Accepted 2026-12-26 |
 | [0017](0017-a-new-form-while-nothing-is-open.md) | A new form while nothing is open | Accepted 2026-12-26 |
 | [0018](0018-only-the-styles-an-app-can-use.md) | Only the styles an app can use | Accepted 2026-12-27 |
-| [0019](0019-white-cards-on-a-light-grey-page.md) | White cards on a light grey page, in every app | Accepted 2026-12-31 |
+| [0019](0019-white-cards-on-a-light-grey-page.md) | White cards on a light grey page, in every app | Accepted 2026-12-31; its text's colours replaced by 0023 |
 | [0020](0020-one-way-around-the-apps.md) | One way around the apps: the Menu and one strip of tabs | Accepted 2027-01-01 |
 | [0021](0021-formal-business-wording.md) | Formal business wording: "the business", never "the shop" | Accepted 2027-01-01 |
 | [0022](0022-the-company-has-a-page-of-its-own.md) | The company's name, address and logo have a Settings page of their own | Accepted 2027-01-01 |
+| [0023](0023-darker-text.md) | Darker text: the theme's own grays, and white on a button in the accent | Accepted 2027-01-02 |

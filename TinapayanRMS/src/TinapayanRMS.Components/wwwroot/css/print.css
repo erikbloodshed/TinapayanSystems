@@ -69,7 +69,7 @@
     font-family: "Segoe UI", system-ui, sans-serif;
     font-size: calc(10.5pt * var(--type-scale, 1));
     line-height: 21px;
-    color: #1f2233;
+    color: #111827;
 }
 
 /* A part that starts a page: a set's title and contents, then each of its products. The preview shows each as a sheet
@@ -124,7 +124,7 @@
 }
 
 .print-business-address {
-    color: #5c5f77;
+    color: #374151;
     font-size: calc(9pt * var(--type-scale, 1));
 }
 
@@ -148,7 +148,7 @@
     display: inline-block;
     width: 4mm;
     height: 4mm;
-    border: 1px solid #1f2233;
+    border: 1px solid #111827;
     border-radius: 1px;
     vertical-align: middle;
 }
@@ -163,7 +163,7 @@
     display: inline-block;
     width: 28mm;
     margin: 0 10px 0 4px;
-    border-bottom: 1px solid #1f2233;
+    border-bottom: 1px solid #111827;
 }
 
 /* A draft (unsaved changes, or never saved): a red banner under the title, and on paper "Draft" faintly across the middle
@@ -194,11 +194,11 @@
 }
 
 .print-muted {
-    color: #5c5f77;
+    color: #374151;
 }
 
 .print-small {
-    color: #5c5f77;
+    color: #374151;
     font-size: calc(9pt * var(--type-scale, 1));
     margin: 4px 0 0;
 }
@@ -214,7 +214,7 @@
 .print-part {
     margin: 16px 0 6px;
     padding-bottom: 3px;
-    border-bottom: 1.5px solid #1f2233;
+    border-bottom: 1.5px solid #111827;
     font-size: calc(13pt * var(--type-scale, 1));
     font-weight: 600;
     break-after: avoid;
@@ -231,7 +231,7 @@
     margin-left: 8px;
     font-size: calc(9pt * var(--type-scale, 1));
     font-weight: 400;
-    color: #5c5f77;
+    color: #374151;
 }
 
 .print-figures {
@@ -253,7 +253,7 @@
 }
 
 .print-figures span {
-    color: #5c5f77;
+    color: #374151;
     font-size: calc(9pt * var(--type-scale, 1));
 }
 
@@ -263,7 +263,7 @@
 }
 
 .print-figures em {
-    color: #5c5f77;
+    color: #374151;
     font-size: calc(9pt * var(--type-scale, 1));
     font-style: normal;
 }
@@ -322,7 +322,7 @@
 
 .print-running-head,
 .print-table .print-running-row td {
-    color: #5c5f77;
+    color: #374151;
     font-size: calc(9pt * var(--type-scale, 1));
     font-style: italic;
 }
@@ -358,7 +358,7 @@
         right: 0;
         padding: 0 6px;
         background: #fff;
-        color: #7c7f93;
+        color: #6b7280;
         font-size: 8pt;
         font-style: normal;
     }
@@ -370,19 +370,19 @@
     text-align: right;
     font-size: calc(9pt * var(--type-scale, 1));
     font-style: italic;
-    color: #5c5f77;
+    color: #374151;
 }
 
 .print-table .print-subheading td {
     font-weight: 600;
-    color: #5c5f77;
+    color: #374151;
     padding-top: 6px;
 }
 
 .print-table .print-part-row td {
     padding: 1px 6px 1px 20px;
     border-bottom: none;
-    color: #5c5f77;
+    color: #374151;
     font-size: calc(9pt * var(--type-scale, 1));
 }
 
@@ -417,7 +417,7 @@
 /* Each markup's percentage, before its amount, lighter than it, as the Costing tab has it; the current price's keeps
    its amber or red. */
 .print-price-comparison td:not(.print-warning, .print-error) > .print-percent {
-    color: #5c5f77;
+    color: #374151;
 }
 
 /* The suggested price rounded up, under the price row, in line with the rows above it. */
@@ -455,7 +455,7 @@
         content: "Page " counter(page) " of " counter(pages);
         font-family: "Segoe UI", sans-serif;
         font-size: 8.5pt;
-        color: #5c5f77;
+        color: #374151;
     }
 }
 

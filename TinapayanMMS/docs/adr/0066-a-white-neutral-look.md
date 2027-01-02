@@ -18,7 +18,7 @@ edited a row or a dialog at a time.
 
 - **White cards on a light grey page**, with thin borders, rounded corners and soft shadows. Mauve is for the main button, the tab showing and
   what's selected; no block of colour is only for looks.
-- **The text stays Latte's**, as does the accent, so a form and its table still read as one.
+- **The text stays Latte's** (until the repository's [ADR 0023](../../../docs/adr/0023-darker-text.md), 2027-01-02), as does the accent, so a form and its table still read as one.
 - **The datagrids keep their look, to the pixel**: a `LineGrid`, the list cards' sheets, and a picker's list drawn as a table. They're drawn
   from the variables the cards are, so `app.css` sets the old values again on them, in one rule. `DatagridLookTests` holds it to that.
 - **The surfaces are MMS's own**, in its `app.css`. The shared `base.css` and the business's other apps are as they were.

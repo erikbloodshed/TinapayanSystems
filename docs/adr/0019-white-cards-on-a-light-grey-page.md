@@ -12,7 +12,8 @@ over the shared colours. For four apps those rules would be four copies again, w
 
 - **The look is the shared `base.css`'s**: white cards on a light grey page, thin borders, rounded corners and soft shadows; the title
   bar and what's beside it one frame, a shade darker; the dialogs, the messages and the sign-in over them, with a deeper shadow; and
-  Settings in two panes, its Save on a line across the foot. The text stays Catppuccin Latte's.
+  Settings in two panes, its Save on a line across the foot. The text stays Catppuccin Latte's
+  (until [ADR 0023](0023-darker-text.md), 2027-01-02: the theme's own, darker).
 - **An app keeps its accent** (Sapphire, Blue, Teal, Mauve), for the main button, what's showing and what's picked. No block of
   colour is only for looks: a record's figures are one quiet strip, and a figure is coloured only to warn.
 - **The datagrids keep the look they had**: Latte's greys, their lines and their rows' heights. They draw from the variables the cards

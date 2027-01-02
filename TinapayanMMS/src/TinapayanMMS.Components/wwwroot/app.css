@@ -290,9 +290,9 @@ textarea.e-input::placeholder,
     /* Syncfusion's components take their font from here (base.css sets it to Segoe UI). */
     --e-font-name: "Inter", "Segoe UI", system-ui, sans-serif;
 
-    /* Latte Mauve, with Latte Crust (#dce0e8, the cards' border) for text on it, as TinapayanSMS's buttons have it: a
-       button in the accent with light text. Its shades are mixed from it as TinapayanRMS's are from Sapphire: a tint with
-       white (83%, 90%), a deeper one with black (35%, 78%), hover 10% and pressed 20% black. */
+    /* Latte Mauve, with white for text on it, as the business's other apps have it (docs/adr/0023-darker-text.md). Its
+       shades are mixed from it as TinapayanRMS's are from Sapphire: a tint with white (83%, 90%), a deeper one with black
+       (35%, 78%), hover 10% and pressed 20% black. */
     --color-sf-primary: #8839ef;
     --color-sf-primary-light: #ebddfc;
     --color-sf-primary-lighter: #f3ebfd;

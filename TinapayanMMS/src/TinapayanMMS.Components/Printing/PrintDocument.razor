@@ -151,7 +151,7 @@
                        $"margin: {Mm(PageSetup.Margins.Top)} {Mm(PageSetup.Margins.Side)} {Mm(PageSetup.Margins.Bottom)}; ";
             if (PageSetup.Settings.FooterNote is { } note)
             {
-                rule += $"@bottom-left {{ content: {CssString(note)}; font-family: \"Segoe UI\", sans-serif; font-size: 8.5pt; color: #5c5f77; }} ";
+                rule += $"@bottom-left {{ content: {CssString(note)}; font-family: \"Segoe UI\", sans-serif; font-size: 8.5pt; color: #374151; }} ";
             }
 
             return rule + "}";

@@ -2,30 +2,30 @@
    Catppuccin Latte's Teal, and the styles of its own screens. The theme writes most of its colours out rather than deriving
    them from --color-sf-primary, so each is set here. */
 :root {
-    /* Latte Teal, with Latte Crust (#dce0e8, the cards' border) for text on it: the user found the dark ink (#052022)
-       hard to read. Its shades are mixed from it as the Sky accent's were from Sky: a tint with white, a deeper one
-       with black. */
-    --color-sf-primary: #179299;
+    /* Latte Teal (#179299) with a fifth of black, so that white on it, and it on a table's grey, read at 4.5:1 or better
+       (docs/adr/0023-darker-text.md): the user found the dark ink (#052022) hard to read. Hover is 10% and pressed 20%
+       blacker. The rest is mixed from Teal itself: a tint with white, a deeper one with black. */
+    --color-sf-primary: #12757b;
     --color-sf-primary-light: #d8edee;
     --color-sf-primary-lighter: #e9f5f5;
     --color-sf-primary-dark: #0f5f63;
     --color-sf-primary-darker: #052022;
-    --color-sf-primary-bg-color: #179299;
-    --color-sf-primary-border-color: #179299;
-    --color-sf-primary-bg-color-hover: #15848a;
-    --color-sf-primary-border-color-hover: #15848a;
-    --color-sf-primary-bg-color-pressed: #12757b;
-    --color-sf-primary-border-color-pressed: #12757b;
-    --color-sf-primary-bg-color-focus: #15848a;
-    --color-sf-primary-border-color-focus: #15848a;
-    --color-sf-primary-bg-color-selected: #12757b;
+    --color-sf-primary-bg-color: #12757b;
+    --color-sf-primary-border-color: #12757b;
+    --color-sf-primary-bg-color-hover: #10696f;
+    --color-sf-primary-border-color-hover: #10696f;
+    --color-sf-primary-bg-color-pressed: #0e5e62;
+    --color-sf-primary-border-color-pressed: #0e5e62;
+    --color-sf-primary-bg-color-focus: #10696f;
+    --color-sf-primary-border-color-focus: #10696f;
+    --color-sf-primary-bg-color-selected: #0e5e62;
 
     /* A quarter of Teal on white: Tailwind's own disabled shade (indigo-300) looked like a button to press beside the
        white ones. */
     --color-sf-primary-bg-color-disabled: #c5e4e6;
     --color-sf-primary-border-color-disabled: #c5e4e6;
-    --color-sf-primary-outline: #179299;
-    --color-sf-wf-primary: #179299;
+    --color-sf-primary-outline: #12757b;
+    --color-sf-wf-primary: #12757b;
     --color-sf-wf-primary-background: #d8edee;
     --color-sf-chip-primary-bg-color: #e9f5f5;
     --color-sf-chip-primary-border-color: #d8edee;
@@ -126,7 +126,7 @@
 
 .so-totals .so-vat-table {
     margin-top: 12px;
-    color: var(--color-text-subtle, #6c6f85);
+    color: var(--muted-foreground);
 }
 
 .so-total td {

@@ -1,42 +1,23 @@
-/* The look the business's apps share: Syncfusion's Tailwind 3.4, light, its text in Catppuccin Latte's colours on white cards and a light
-   grey page (docs/adr/0019-white-cards-on-a-light-grey-page.md), and the parts every app's screens are made of. Each app's page links this before its own app.css, which has its accent's colours and its own screens'
-   styles (docs/adr/0008-one-stylesheet.md). */
+/* The look the business's apps share: Syncfusion's Tailwind 3.4, light, its text in the theme's own near-black grays
+   (docs/adr/0023-darker-text.md) on white cards and a light grey page (docs/adr/0019-white-cards-on-a-light-grey-page.md), and the parts
+   every app's screens are made of. Each app's page links this before its own app.css, which has its accent's colours and its own
+   screens' styles (docs/adr/0008-one-stylesheet.md). */
 
 /* The apps' icons (AppIcons), kept as Bootstrap gives them. */
 @import url("bootstrap-icons/bootstrap-icons.min.css");
 
 :root {
-    --color-sf-primary-text-color: #dce0e8;
-    --color-sf-primary-text: #dce0e8;
-    --color-sf-primary-text-hover: #dce0e8;
-    --color-sf-primary-text-pressed: #dce0e8;
-    --color-sf-primary-text-focus: #dce0e8;
-    --color-sf-primary-text-disabled: #ffffff;
-
-    /* Tailwind's grays, as Latte's: text (gray-900 to 400) Text, Subtext 1, Subtext 0, Overlay 2 and Overlay 0; borders
-       (gray-200 to 400) Crust, Surface 0 and Surface 2; the tints over white (gray-50 to 200) halfway to Base, Base and
-       Mantle. Boxes, lists and tables stay white, on the cards' Base. */
-    --color-sf-content-text-color: #4c4f69;
-    --color-sf-content-text-color-alt1: #5c5f77;
-    --color-sf-content-text-color-alt2: #6c6f85;
-    --color-sf-content-text-color-alt3: #7c7f93;
-    --color-sf-content-text-color-alt4: #9ca0b0;
-    --color-sf-content-text-color-hover: #4c4f69;
-    --color-sf-content-text-color-pressed: #4c4f69;
-    --color-sf-content-text-color-focus: #4c4f69;
-    --color-sf-content-text-color-selected: #4c4f69;
-    --color-sf-content-text-color-dragged: #4c4f69;
-    --color-sf-content-text-color-disabled: #9ca0b0;
-    --color-sf-flyout-text-color: #4c4f69;
-    --color-sf-flyout-text-color-hover: #4c4f69;
-    --color-sf-flyout-text-color-pressed: #4c4f69;
-    --color-sf-flyout-text-color-focus: #4c4f69;
-    --color-sf-flyout-text-color-selected: #4c4f69;
-    --color-sf-flyout-text-color-disabled: #9ca0b0;
-    --color-sf-icon-color: #7c7f93;
-    --color-sf-icon-color-hover: #5c5f77;
-    --color-sf-icon-color-pressed: #7c7f93;
+    /* The text is the theme's own, Tailwind's grays (gray-900 to 400), and white on a button in the accent, so neither is set
+       here (docs/adr/0023), but for what's disabled (below). Its other grays, as Latte's: borders (gray-200 to 400)
+       Crust, Surface 0 and Surface 2; the tints over white (gray-50 to 200) halfway to Base, Base and Mantle. Boxes, lists and
+       tables stay white, on the cards' Base. */
     --color-sf-icon-color-disabled: #bcc0cc;
+
+    /* What's in a picker, a date box or beside a tick box that can't be changed is still read, so it's darker than the theme's
+       gray-400 (2.2:1 on a table's grey); an entry of a menu or a list that can't be picked is a step lighter than that. */
+    --color-sf-content-text-color-disabled: var(--color-sf-content-text-color-alt2);
+    --color-sf-flyout-text-color-disabled: var(--color-sf-content-text-color-alt3);
+
     --color-sf-border-light: #dce0e8;
     --color-sf-border: #ccd0da;
     --color-sf-border-dark: #acb0be;
@@ -63,16 +44,16 @@
     --color-sf-flyout-bg-color-selected: #e6e9ef;
     --color-sf-overlay-bg-color: rgba(76, 79, 105, .5);
     --color-sf-secondary-border-color: #ccd0da;
-    --color-sf-secondary-text-color: #4c4f69;
+    --color-sf-secondary-text-color: var(--color-sf-content-text-color);
     --color-sf-secondary-bg-color-hover: #eff1f5;
     --color-sf-secondary-border-color-hover: #ccd0da;
-    --color-sf-secondary-text-color-hover: #4c4f69;
+    --color-sf-secondary-text-color-hover: var(--color-sf-content-text-color);
     --color-sf-secondary-bg-color-pressed: #e6e9ef;
     --color-sf-secondary-border-color-pressed: #ccd0da;
-    --color-sf-secondary-text-color-pressed: #4c4f69;
+    --color-sf-secondary-text-color-pressed: var(--color-sf-content-text-color);
     --color-sf-secondary-bg-color-focus: #eff1f5;
     --color-sf-secondary-border-color-focus: #ccd0da;
-    --color-sf-secondary-text-color-focus: #4c4f69;
+    --color-sf-secondary-text-color-focus: var(--color-sf-content-text-color);
     --color-sf-secondary-border-color-disabled: #dce0e8;
 
     /* Its status colours, as Latte's: Green, Yellow (the apps' warnings' colour) and Red. Blue, for information, is each app's
@@ -88,11 +69,11 @@
        button and column. The theme's @import of Inter from Google Fonts isn't in the app's own (Shared/build), and the window
        answers it empty where the page links the theme whole (MainPage). */
     --e-font-name: "Segoe UI", system-ui, -apple-system, sans-serif;
-    --heading-foreground: #4c4f69; /* Latte Text */
-    --muted-foreground: #5c5f77; /* Latte Subtext 1 */
+    --heading-foreground: var(--color-sf-content-text-color); /* gray-900, #111827 */
+    --muted-foreground: var(--color-sf-content-text-color-alt1); /* gray-700, #374151 */
 
-    /* ---- The surfaces (docs/adr/0019): white cards on a light grey page, thin borders and soft shadows. The text stays Latte's, so
-       the forms and the tables read as one. ---- */
+    /* ---- The surfaces (docs/adr/0019): white cards on a light grey page, thin borders and soft shadows. The text is one on the
+       forms and the tables, so they read as one. ---- */
     --page-background: #f4f5f7;
     --card-background: #ffffff;
     --card-border: #e4e6eb;
@@ -330,7 +311,7 @@ html, body {
     padding: 0;
     border: none;
     background: none;
-    color: #6c6f85; /* Latte Subtext 0: light enough that hovering, to the heading colour, plainly darkens it */
+    color: var(--color-sf-content-text-color-alt2); /* light enough that hovering, to the heading colour, plainly darkens it */
     text-decoration: none;
 }
 
@@ -934,7 +915,7 @@ html, body {
     padding: 8px 16px;
     background: #fdf6e3;
     border-bottom: 1px solid #df8e1d;
-    color: #4c4f69;
+    color: var(--heading-foreground);
     flex: none;
 }
 
@@ -1208,7 +1189,7 @@ textarea.e-input,
 .e-css.e-checkbox-wrapper.e-checkbox-disabled .e-frame.e-stop {
     border-color: #bcc0cc;
     background-color: var(--color-sf-content-bg-color);
-    color: #7c7f93;
+    color: var(--color-sf-content-text-color-alt3);
 }
 
 /* A tab strip (SfTab): Fluent's 44px, and 10px a side, where Tailwind's 48px and 12px took the tabs' content 4px and
@@ -2449,7 +2430,7 @@ input.e-input {
 
 .tone-draft {
     background: #e6e8ee;
-    color: #5c5f77;
+    color: var(--muted-foreground);
 }
 
 .tone-open {

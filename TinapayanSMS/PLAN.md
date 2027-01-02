@@ -36,7 +36,7 @@ Decisions made in the build:
 
 ## Tech stack
 
-- .NET 11 (SDK 11.0.100 in `../global.json`), C#, MAUI Blazor Hybrid (Windows), Syncfusion Blazor 36.1.32 (Tailwind 3.4, light, recoloured to Catppuccin Latte Teal, on Fluent 2's measures).
+- .NET 11 (SDK 11.0.100 in `../global.json`), C#, MAUI Blazor Hybrid (Windows), Syncfusion Blazor 36.1.32 (Tailwind 3.4, light, recoloured to Catppuccin Latte Teal with the theme's own text, on Fluent 2's measures).
 - EF Core 11 with Npgsql, snake_case names, a compiled model; PostgreSQL 19 locally.
 - ASP.NET Core minimal APIs for the Sales Order API, as a Windows service.
 - Serilog, TUnit, AwesomeAssertions, Respawn, bUnit, Playwright (headless Edge).
@@ -116,6 +116,7 @@ As TinapayanBMS's (the developer manual's "Architecture"): static `*Rules` class
 - **2026-12-25:** **Ctrl+S saves** (the owner: "yes, make Ctrl+S save in all four apps"). The shared `SaveButton` is each screen's Save, and the key presses the one on show: a record's, or a page of Settings'. The button's tooltip says the key.
 - **2026-12-31:** **White cards on a light grey page, as the business's other apps'** (the owner: "ui refactor you've done with TinapayanMMS. Do the same thing with the rest of the apps starting with TinapayanRMS. Retain the accent color of its app."; the repository's [ADR 0019](../docs/adr/0019-white-cards-on-a-light-grey-page.md)). The look is the shared stylesheet's, in Teal, and the line tables are as they were. An order's status is a badge on its form and in the list, with when and why after it. Settings is two panes, and Backups' files are on a card of their own.
 - **2027-01-01:** **The wording is formal business wording** (the owner: "Stop using "shop" since it is not a business word"; the repository's [ADR 0021](../docs/adr/0021-formal-business-wording.md)). Every screen, message, printout and the user manual say "the business", use the terms of its table (Remaining, VAT-inclusive, Not made in-house) and have no contractions; `WordingTests` keeps it so. Nothing works differently. The database's `print_settings` columns are `business_name` and `business_address`, renamed by the migration `BusinessNameAndAddress` with what they hold kept.
+- **2027-01-02:** **Darker text** (the owner: "The ui's text seems straining to the eyes", then, of the themes shown, Tailwind's grays, and "don't leave buttons and printouts"; the repository's [ADR 0023](../docs/adr/0023-darker-text.md)). The text is near-black on the screens and the printouts, and white on a main button, in place of the `#dce0e8` of 2026-12-08, whose Teal is a fifth deeper (`#12757b`) for it to read.
 
 ### Open items
 

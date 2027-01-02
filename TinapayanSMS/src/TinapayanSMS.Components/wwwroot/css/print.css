@@ -56,7 +56,7 @@
     font-family: "Segoe UI", system-ui, sans-serif;
     font-size: calc(10.5pt * var(--type-scale, 1));
     line-height: 21px;
-    color: #1f2233;
+    color: #111827;
 }
 
 /* A part that starts a page: a set's title and contents, then each of its products. The preview shows each as a sheet
@@ -111,7 +111,7 @@
 }
 
 .print-business-address {
-    color: #5c5f77;
+    color: #374151;
     font-size: calc(9pt * var(--type-scale, 1));
 }
 
@@ -155,7 +155,7 @@
 }
 
 .print-figures span {
-    color: #5c5f77;
+    color: #374151;
     font-size: calc(9pt * var(--type-scale, 1));
 }
 
@@ -165,14 +165,14 @@
 }
 
 .print-figures em {
-    color: #5c5f77;
+    color: #374151;
     font-size: calc(9pt * var(--type-scale, 1));
     font-style: normal;
 }
 
 .print-running-head,
 .print-table .print-running-row td {
-    color: #5c5f77;
+    color: #374151;
     font-size: calc(9pt * var(--type-scale, 1));
     font-style: italic;
 }
@@ -203,7 +203,7 @@
         right: 0;
         padding: 0 6px;
         background: #fff;
-        color: #7c7f93;
+        color: #6b7280;
         font-size: 8pt;
         font-style: normal;
     }
@@ -221,17 +221,17 @@
     display: inline-block;
     width: 4mm;
     height: 4mm;
-    border: 1px solid #1f2233;
+    border: 1px solid #111827;
     border-radius: 1px;
     vertical-align: middle;
 }
 
 .print-muted {
-    color: #5c5f77;
+    color: #374151;
 }
 
 .print-small {
-    color: #5c5f77;
+    color: #374151;
     font-size: calc(9pt * var(--type-scale, 1));
     margin: 4px 0 0;
 }
@@ -286,7 +286,7 @@
     text-align: right;
     font-size: calc(9pt * var(--type-scale, 1));
     font-style: italic;
-    color: #5c5f77;
+    color: #374151;
 }
 
 .print-table .print-total td {
@@ -358,7 +358,7 @@
         content: "Page " counter(page) " of " counter(pages);
         font-family: "Segoe UI", sans-serif;
         font-size: 8.5pt;
-        color: #5c5f77;
+        color: #374151;
     }
 }
 
