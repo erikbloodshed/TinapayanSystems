@@ -64,7 +64,7 @@ public static class SettingsPages
     public static SettingsPage MyAccount { get; } = new(
         "My Account", SettingsGroup.Personal, typeof(MyAccount), "Your own password, and where your new forms start.", SettingsReach.You)
     {
-        Holds = ["Default Location", "Change My Password"],
+        Holds = ["Default Location", "Change Password"],
     };
 
     public static SettingsPage Keyboard { get; } = new(

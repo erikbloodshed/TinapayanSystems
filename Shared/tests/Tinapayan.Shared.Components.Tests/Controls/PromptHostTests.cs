@@ -6,7 +6,7 @@ using Tinapayan.Shared.Presentation.Screens;
 
 namespace Tinapayan.Shared.Components.Tests.Controls;
 
-/// <summary>The Prompts dialog's box: a name shows what's typed, and a password, as Reset Database asks one, hides it.</summary>
+/// <summary>The Prompts dialog's box: a name shows what's typed, and a password, as Reset Database asks one, hides it; and a password's change.</summary>
 public class PromptHostTests
 {
     [Test]
@@ -23,6 +23,100 @@ public class PromptHostTests
         await host.WaitForAssertionAsync(() => host.Find("#prompt-text").GetAttribute("type").Should().Be(type));
         prompts.Answer(null);
         (await answer).Should().BeNull();
+    }
+
+    [Test]
+    public async Task A_password_refused_keeps_the_dialog_with_its_boxes_empty_and_one_changed_closes_it()
+    {
+        await using var context = AppServices.NewContext().RenderingAsTheWebView();
+        var host = context.Render<PromptHost>();
+        var prompts = context.Services.GetRequiredService<Prompts>();
+        List<PasswordsTyped> tries = [];
+
+        var done = prompts.ChangePasswordAsync(new PasswordPromptRequest("Change Password", AsksCurrent: true, 8, typed =>
+        {
+            tries.Add(typed);
+            return Task.FromResult(typed.Current == "pandesal 6am");
+        }));
+
+        await TryAsync("pandesal 7am");
+        await host.WaitForAssertionAsync(() => Boxes().Should().Equal("", "", ""));
+        done.IsCompleted.Should().BeFalse();
+
+        await TryAsync("pandesal 6am");
+        await done.WaitAsync(TimeSpan.FromSeconds(10));
+        prompts.Request.Should().BeNull();
+        tries.Should().Equal(new PasswordsTyped("pandesal 7am", "ensaymada", "ensaymada"), new PasswordsTyped("pandesal 6am", "ensaymada", "ensaymada"));
+
+        string[] Boxes() => [.. host.FindAll("input").Select(box => box.GetAttribute("value") ?? "")];
+
+        async Task TryAsync(string current)
+        {
+            await host.WaitForAssertionAsync(() => host.FindAll("input[type=password]").Count.Should().Be(3));
+            await host.Find("#current-password").InputAsync(current);
+            await host.Find("#new-password").InputAsync("ensaymada");
+            await host.Find("#password-confirmation").InputAsync("ensaymada");
+            await host.FindAll("button").Single(b => b.TextContent.Trim() == "OK").ClickAsync(new());
+        }
+    }
+
+    [Test]
+    public async Task With_a_box_empty_OK_tries_nothing_and_goes_to_it()
+    {
+        await using var context = AppServices.NewContext().RenderingAsTheWebView();
+        var host = context.Render<PromptHost>();
+        var prompts = context.Services.GetRequiredService<Prompts>();
+        _ = prompts.ChangePasswordAsync(new PasswordPromptRequest("Change Password", AsksCurrent: true, 8,
+            _ => throw new InvalidOperationException("Nothing was to be changed.")));
+        await host.WaitForAssertionAsync(() => host.Find("#current-password").Should().NotBeNull());
+
+        await host.Find("#current-password").InputAsync("pandesal 6am");
+        await host.FindAll("button").Single(b => b.TextContent.Trim() == "OK").ClickAsync(new());
+
+        context.JSInterop.Invocations["tinapayan.focus"][^1].Arguments[0].Should().Be("new-password");
+        host.Find("#current-password").GetAttribute("value").Should().Be("pandesal 6am");
+    }
+
+    [Test]
+    public async Task One_cancelled_while_it_runs_leaves_what_is_asked_next_alone()
+    {
+        await using var context = AppServices.NewContext().RenderingAsTheWebView();
+        var host = context.Render<PromptHost>();
+        var prompts = context.Services.GetRequiredService<Prompts>();
+        var refused = new TaskCompletionSource<bool>();
+        _ = prompts.ChangePasswordAsync(new PasswordPromptRequest("Set Password", AsksCurrent: false, 8, _ => refused.Task));
+        await host.WaitForAssertionAsync(() => host.Find("#new-password").Should().NotBeNull());
+        await host.Find("#new-password").InputAsync("ensaymada");
+        await host.Find("#password-confirmation").InputAsync("ensaymada");
+        var trying = host.FindAll("button").Single(b => b.TextContent.Trim() == "OK").ClickAsync(new());
+
+        prompts.Answer(null);
+        var name = prompts.AskAsync(new TextPromptRequest("New Category", "Name", string.Empty));
+        await host.WaitForAssertionAsync(() => host.Find("#prompt-text").Should().NotBeNull());
+        await host.Find("#prompt-text").InputAsync("Breads");
+        refused.SetResult(true);
+        await trying;
+
+        prompts.Request!.Title.Should().Be("New Category");
+        await host.FindAll("button").Single(b => b.TextContent.Trim() == "OK").ClickAsync(new());
+        (await name).Should().Be("Breads");
+    }
+
+    [Test]
+    public async Task With_no_password_yet_the_current_one_isnt_asked_for_and_Cancel_changes_nothing()
+    {
+        await using var context = AppServices.NewContext().RenderingAsTheWebView();
+        var host = context.Render<PromptHost>();
+        var prompts = context.Services.GetRequiredService<Prompts>();
+
+        var done = prompts.ChangePasswordAsync(new PasswordPromptRequest("Set Password", AsksCurrent: false, 8,
+            _ => throw new InvalidOperationException("Nothing was to be changed.")));
+
+        await host.WaitForAssertionAsync(() => host.Find("#new-password").Should().NotBeNull());
+        host.FindAll("#current-password").Should().BeEmpty();
+        await host.FindAll("button").Single(b => b.TextContent.Trim() == "Cancel").ClickAsync(new());
+
+        await done.WaitAsync(TimeSpan.FromSeconds(10));
     }
 
     [Test]

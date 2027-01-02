@@ -4,6 +4,8 @@
 @inject AppStatus Status
 @inject AutomaticBackups Backups
 @inject AppLock Lock
+@inject Confirmations Confirmations
+@inject Prompts Prompts
 @inject IAppWindow Window
 @inject NavigationManager Navigation
 @inject IJSRuntime JS
@@ -169,6 +171,11 @@
         {
             Previews.Close();
             Window.ClosePrintDialog();
+
+            // A question or a password being typed goes too, answered as closing it answers it: its dialog would stay over the
+            // sign-in panel, to be used without the password.
+            Confirmations.Dismiss();
+            Prompts.Answer(null);
         }
 
         _redraws.Request();

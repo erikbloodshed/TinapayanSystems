@@ -29,6 +29,8 @@ grey.
   been kept, **Save and Test**. Out of sight, the bar is collapsed rather than taken away (`nothing-to-save`): Ctrl+S looks for its
   Save before it leaves the box with the cursor, and leaving it can be what tells the page of the change.
 - **Who a page is for is said only where it isn't everyone**: "Only you…" and "This computer".
+- **A page has one main button, its Save.** A password is changed in a dialog of its own (the shared `Prompts`, which the window
+  locking closes), and under Backups the buttons for the file picked are under the list, those that need none over it.
 
 ## Consequences
 

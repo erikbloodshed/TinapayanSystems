@@ -44,8 +44,6 @@
         <h2 class="section-header">Files</h2>
         <div class="button-row">
             <CommandButton Command="State!.BackUpNowCommand" Icon="AppIcon.Save" Label="Back Up Now" Primary="true" />
-            <CommandButton Command="State!.CopyToCommand" Icon="AppIcon.Download" Label="Copy To…" />
-            <CommandButton Command="State!.RestoreCommand" Icon="AppIcon.Restore" Label="Restore" />
             <CommandButton Command="State!.RestoreFromFileCommand" Icon="AppIcon.Upload" Label="Restore from File…" />
         </div>
     </div>
@@ -62,6 +60,11 @@
             <GridColumn Field="@nameof(DatabaseBackupRow.SizeMegabytes)" HeaderText="Size (MB)" Width="120" Format="N1" TextAlign="TextAlign.Right" />
         </Columns>
     </PickGrid>
+    @* For the backup picked. *@
+    <div class="button-row form-extra">
+        <CommandButton Command="State!.RestoreCommand" Icon="AppIcon.Restore" Label="Restore" />
+        <CommandButton Command="State!.CopyToCommand" Icon="AppIcon.Download" Label="Copy To…" />
+    </div>
 </section>
 
 @code {

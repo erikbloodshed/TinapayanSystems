@@ -2,8 +2,8 @@
 @inherits ScreenBase<MyAccountState>
 @implements IReloadsOnChanges
 
-@* Settings → My Account (docs/adr/0004): who is signed in, their own default location, and their own password. The
-   password boxes are cleared after each try, so they're drawn afresh then. *@
+@* Settings → My Account (docs/adr/0004): who is signed in, their own default location, and their own password,
+   changed in the Prompts dialog. *@
 <div class="card-wrap">
     <section class="card fixed-card">
         <FormRow Label="Signed In As">
@@ -14,56 +14,24 @@
                        AllowEmpty="true" Placeholder="@(State!.BusinessDefaultName.Length > 0 ? $"Business default: {State!.BusinessDefaultName}" : "Business default")"
                        ValueChanged="location => State!.SetDefaultLocationAsync(location)" />
         </FormRow>
-    </section>
-
-    <section class="card fixed-card">
-        <h2 class="section-header">Change My Password</h2>
-        <div @key="_attempt">
-            <FormRow Label="Current Password" For="current-password">
-                <TextField ID="current-password" Password="true" Value="@State!.CurrentPassword" ValueChanged="v => Typed(() => State!.CurrentPassword = v)" />
-            </FormRow>
-            <FormRow Label="New Password" For="new-password">
-                <TextField ID="new-password" Password="true" Value="@State!.NewPassword" ValueChanged="v => Typed(() => State!.NewPassword = v)"
-                           Tooltip="@($"At least {AccountPasswordRules.MinLength} characters")" />
-            </FormRow>
-            <FormRow Label="Confirm Password" For="password-confirmation">
-                <TextField ID="password-confirmation" Password="true" Value="@State!.Confirmation" ValueChanged="v => Typed(() => State!.Confirmation = v)"
-                           OnEnter="ChangePasswordAsync" />
-            </FormRow>
-        </div>
-        <div class="button-row form-extra">
-            <ActionButton Label="Change Password" Icon="AppIcon.Lock" Primary="true" OnClick="ChangePasswordAsync" Disabled="_busy" />
-        </div>
+        <FormRow Label="Password">
+            <ActionButton Label="Change Password…" Icon="AppIcon.Lock" OnClick="ChangePasswordAsync" />
+        </FormRow>
     </section>
 </div>
 
 @code {
-    private bool _busy;
-    private int _attempt;
+    [Inject] private Prompts Prompts { get; set; } = null!;
 
     protected override ScreenCommand? LoadCommand => State?.LoadCommand;
 
     public IReadOnlyCollection<ChangeArea> ReloadsOn { get; } = [ChangeArea.Locations];
 
-    private async Task ChangePasswordAsync()
-    {
-        _busy = true;
-        try
+    private Task ChangePasswordAsync() => Prompts.ChangePasswordAsync(new PasswordPromptRequest(
+        "Change Password", AsksCurrent: true, AccountPasswordRules.MinLength, async typed =>
         {
-            await State!.ChangePasswordCommand.ExecuteAsync();
-        }
-        finally
-        {
-            _busy = false;
-            _attempt++;
-        }
-    }
-
-    private void Typed(Action set)
-    {
-        if (!_busy)
-        {
-            set();
-        }
-    }
+            (State!.CurrentPassword, State.NewPassword, State.Confirmation) = (typed.Current, typed.New, typed.Confirmation);
+            await State.ChangePasswordCommand.ExecuteAsync();
+            return State.ErrorMessage is null;
+        }));
 }

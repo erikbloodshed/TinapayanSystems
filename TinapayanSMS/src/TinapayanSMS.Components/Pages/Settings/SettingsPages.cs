@@ -38,7 +38,7 @@ public static class SettingsPages
     public static SettingsPage PasswordAndLock { get; } = new(
         "Password and Lock", SettingsGroup.PasswordAndLock, typeof(Security), "The application's password, and when the window locks itself.", SettingsReach.Everyone)
     {
-        Holds = ["Security", "Change Password", "Auto-Lock"],
+        Holds = ["Security", "Change Password", "Auto-Lock", "Lock After (Minutes)"],
     };
 
     public static SettingsPage Backups { get; } = new(

@@ -153,8 +153,8 @@ Select **Vim keys** to move round the application and run its commands from the 
 
 ### Password and Lock
 
-- **Password**: type the **Current Password**, then the new one twice, and press **Change Password**.
-- **Auto-Lock**: **Lock After (Minutes)**, 1 to 240, or **0** to lock only when you press **Lock**. Press **Save**, at the foot of the page.
+- **Password**: press **Change Password…**, type the **Current Password**, then the new one twice, and press **OK**.
+- **Lock After (Minutes)**: how long the window waits before it locks itself, 1 to 240, or **0** to lock only when you press **Lock**. Press **Save**, at the foot of the page.
 
 ### Backups
 
@@ -163,7 +163,7 @@ Backups of all of the application's data: the customers, the products, every sal
 - The backups are kept in *C:\ProgramData\TinapayanSMS\Backups*. **Open Folder** shows it. Only the Windows user who uses TinapayanSMS on this computer (and its administrators) can open the folder: a backup holds all the data. If the application says the folder belongs to another Windows user, ask your system administrator to make you the folder's owner, or to delete it after copying out any backups worth keeping, so the application makes it again for you. After an update, open the application first as the Windows user who uses it: bringing the data up to the new version needs a backup, which no other Windows user can take.
 - **Automatic** backups are taken each day while the application is open; the newest 14 are kept. **Also Copy To** copies each one to a second folder too, such as a USB stick or a OneDrive folder: until it is set, a reminder across the top of every screen says the backups are on this computer only, and its **Choose a Folder** opens this page.
 - Once a week the application proves the newest backup it took itself (never a file put in the folder manually, or changed since) by restoring it into a scratch copy and counting the customers, products and sales orders in it. **Last Proved** says when.
-- **Back Up Now** takes one at once. **Copy To…** saves a copy of the one selected where you choose. **Restore** restores the one selected in place of all the data, after a safety backup (**Before restore**). **Restore from File…** restores a backup file from elsewhere.
+- Over the list, **Back Up Now** takes one at once, and **Restore from File…** restores a backup file from elsewhere. Under it, **Copy To…** saves a copy of the one selected where you choose. **Restore** restores the one selected in place of all the data, after a safety backup (**Before restore**).
 
 ### About
 

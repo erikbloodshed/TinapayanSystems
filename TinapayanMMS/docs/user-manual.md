@@ -228,8 +228,7 @@ Who you are signed in as.
 
 - **Default Location**: where your new material transfers and receiving rows start, if not the business's default (say you work
   from the Chiller). It is saved as you select it. Leave it empty for the business's default.
-- To change your password, type your **Current Password**, then the **New Password** twice, and
-click **Change Password**.
+- **Password**: click **Change Password…**, type your **Current Password**, then the **New Password** twice, and click **OK**.
 
 ### Keyboard
 

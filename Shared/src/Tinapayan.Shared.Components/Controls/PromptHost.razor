@@ -7,7 +7,12 @@
    replaces it (hiding what's typed for a password, as Reset Database asks it), with a picker under it when there's a choice to make too (a made ingredient's Made category),
    and a number box under that when the choice asks for one (Make In-House Ingredient's Weight Loss %). OK (or
    Enter) answers with what's typed, and picked; Cancel, Esc or the close button with nothing. A name left empty, or no
-   choice to pick from, keeps OK from answering; a number box left empty answers 0. *@
+   choice to pick from, keeps OK from answering; a number box left empty answers 0.
+
+   A password's change has its own boxes in the name's place, and OK makes the change: refused, it says why in a toast and the
+   boxes are emptied, drawn afresh as a box never has its text rewritten while it has the cursor. What a box sends meanwhile is
+   dropped: Enter also sends the box's text as a change, which would come back in the fresh one. Enter in any of them is OK, as
+   Syncfusion's dialog clicks its main button for it; with a box still empty, OK only moves the cursor there. *@
 <SfDialog Visible="Prompts.Request is not null" IsModal="true" Width="420px" ShowCloseIcon="true" CloseOnEscape="true">
     <DialogEvents OnClose="() => Prompts.Answer(null)" Opened="OnOpened" />
     <DialogTemplates>
@@ -19,9 +24,30 @@
                 {
                     <p class="prompt-message">@request.Message</p>
                 }
-                <FormRow Label="@request.Label" For="prompt-text">
-                    <TextField ID="prompt-text" @bind-Value="_text" OnEnter="Accept" Password="request.Password" />
-                </FormRow>
+                @if (Prompts.Passwords is { } passwords)
+                {
+                    <div @key="_attempt">
+                        @if (passwords.AsksCurrent)
+                        {
+                            <FormRow Label="Current Password" For="current-password">
+                                <TextField ID="current-password" Password="true" Value="@_current" ValueChanged="v => Typed(() => _current = v)" />
+                            </FormRow>
+                        }
+                        <FormRow Label="New Password" For="new-password">
+                            <TextField ID="new-password" Password="true" Value="@_text" ValueChanged="v => Typed(() => _text = v)"
+                                       Tooltip="@($"At least {passwords.MinLength} characters")" />
+                        </FormRow>
+                        <FormRow Label="Confirm Password" For="password-confirmation">
+                            <TextField ID="password-confirmation" Password="true" Value="@_again" ValueChanged="v => Typed(() => _again = v)" />
+                        </FormRow>
+                    </div>
+                }
+                else
+                {
+                    <FormRow Label="@request.Label" For="prompt-text">
+                        <TextField ID="prompt-text" @bind-Value="_text" OnEnter="Accept" Password="request.Password" />
+                    </FormRow>
+                }
                 @if (Prompts.Choice is { } choice)
                 {
                     <FormRow Label="@choice.ChoiceLabel" For="prompt-choice">
@@ -40,13 +66,26 @@
         </Content>
     </DialogTemplates>
     <DialogButtons>
-        <DialogButton Content="OK" IsPrimary="true" OnClick="Accept" />
+        <DialogButton Content="OK" IsPrimary="true" OnClick="Accept" Disabled="IsChanging" />
         <DialogButton Content="Cancel" OnClick="() => Prompts.Answer(null)" />
     </DialogButtons>
 </SfDialog>
 
 @code {
     private string? _text;
+    private string? _current;
+    private string? _again;
+
+    // The password being changed, while its change runs; another may be asked for meanwhile.
+    private PasswordPromptRequest? _changing;
+
+    private bool IsChanging => _changing is not null && ReferenceEquals(_changing, Prompts.Passwords);
+
+    // Bumped after a password that wasn't changed: its boxes are drawn afresh, empty.
+    private int _attempt;
+
+    // The first of them gets the cursor once they're drawn: before that it's the old box, about to go.
+    private bool _focusesFirst;
     private int _choice;
     private decimal? _number;
     private TextPromptRequest? _shown;
@@ -59,6 +98,7 @@
         {
             _shown = Prompts.Request;
             _text = Prompts.Request?.InitialValue;
+            (_current, _again) = (null, null);
             _choice = Prompts.Choice?.InitialChoice ?? 0;
             _number = Prompts.Choice?.Number?.InitialValue;
         }
@@ -66,16 +106,90 @@
         StateHasChanged();
     }).Forget(Logger);
 
-    private async Task OnOpened() => await JS.InvokeVoidAsync("tinapayan.focus", "prompt-text");
-
-    private void Accept()
+    private async Task OnOpened() => await FocusAsync(Prompts.Passwords switch
     {
+        null => "prompt-text",
+        { AsksCurrent: true } => "current-password",
+        _ => "new-password",
+    });
+
+    private async Task FocusAsync(string box) => await JS.InvokeVoidAsync("tinapayan.focus", box);
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_focusesFirst)
+        {
+            _focusesFirst = false;
+            await OnOpened();
+        }
+    }
+
+    private async Task Accept()
+    {
+        if (Prompts.Passwords is { } passwords)
+        {
+            await ChangePasswordAsync(passwords);
+            return;
+        }
+
         if (Prompts.Choice is { } choice && (string.IsNullOrWhiteSpace(_text) || _choice < 0 || _choice >= choice.Choices.Count))
         {
             return;
         }
 
         Prompts.Answer(_text ?? "", _choice, Prompts.Choice?.Number is null ? null : _number ?? 0m);
+    }
+
+    private async Task ChangePasswordAsync(PasswordPromptRequest passwords)
+    {
+        if (IsChanging)
+        {
+            return;
+        }
+
+        var empty = passwords.AsksCurrent && string.IsNullOrEmpty(_current) ? "current-password"
+            : string.IsNullOrEmpty(_text) ? "new-password"
+            : string.IsNullOrEmpty(_again) ? "password-confirmation" : null;
+        if (empty is not null)
+        {
+            await FocusAsync(empty);
+            return;
+        }
+
+        var changed = false;
+        _changing = passwords;
+        try
+        {
+            changed = await passwords.Change(new PasswordsTyped(_current ?? "", _text ?? "", _again ?? ""));
+        }
+        finally
+        {
+            if (ReferenceEquals(_changing, passwords))
+            {
+                _changing = null;
+            }
+
+            // Cancelled meanwhile, as the window locking does, it may be something else that's asked by now.
+            if (ReferenceEquals(Prompts.Passwords, passwords))
+            {
+                (_current, _text, _again) = (null, null, null);
+                _attempt++;
+                _focusesFirst = !changed;
+            }
+        }
+
+        if (changed && ReferenceEquals(Prompts.Passwords, passwords))
+        {
+            Prompts.Answer(null);
+        }
+    }
+
+    private void Typed(Action set)
+    {
+        if (!IsChanging)
+        {
+            set();
+        }
     }
 
     private static int IndexIn(IReadOnlyList<string> choices, string choice)

@@ -6,8 +6,8 @@ namespace Tinapayan.Shared.Components.Controls;
 /// A name asked for: a new category's, or a record's new name from a list's
 /// menu (a screen state's PromptForName or PromptForNewCategory, answered by <see cref="PromptHost"/>'s dialog); or a name and
 /// a pick from a list, as Move to In-House and Make In-House Ingredient ask a made ingredient's name and Made category
-/// (PromptForMadeIngredient), with a number too when the request has one (Make In-House Ingredient's weight loss). One per
-/// page the window loads. The answer is what was typed (and picked), or null when it's cancelled; asking again while one is
+/// (PromptForMadeIngredient), with a number too when the request has one (Make In-House Ingredient's weight loss); or a password's
+/// change (Settings), which the dialog has made before it closes. One per page the window loads. The answer is what was typed (and picked), or null when it's cancelled; asking again while one is
 /// open cancels it.
 /// </summary>
 public sealed class Prompts
@@ -20,6 +20,9 @@ public sealed class Prompts
     /// <summary>The list to pick from with the name, for a choice prompt; null for a name alone.</summary>
     public ChoicePromptRequest? Choice { get; private set; }
 
+    /// <summary>The password to change, in place of a name; null otherwise.</summary>
+    public PasswordPromptRequest? Passwords { get; private set; }
+
     public event Action? Changed;
 
     public async Task<string?> AskAsync(TextPromptRequest request) => (await OpenAsync(request, null))?.Text;
@@ -28,12 +31,17 @@ public sealed class Prompts
     public Task<ChoicePromptResult?> AskChoiceAsync(ChoicePromptRequest request) =>
         OpenAsync(new TextPromptRequest(request.Title, request.Label, request.InitialValue, request.Message), request);
 
-    private Task<ChoicePromptResult?> OpenAsync(TextPromptRequest request, ChoicePromptRequest? choice)
+    /// <summary>Asks for a password's change, done once it's changed or cancelled.</summary>
+    public Task ChangePasswordAsync(PasswordPromptRequest request) =>
+        OpenAsync(new TextPromptRequest(request.Title, string.Empty, string.Empty), null, request);
+
+    private Task<ChoicePromptResult?> OpenAsync(TextPromptRequest request, ChoicePromptRequest? choice, PasswordPromptRequest? passwords = null)
     {
         _pending?.TrySetResult(null);
         _pending = new TaskCompletionSource<ChoicePromptResult?>(TaskCreationOptions.RunContinuationsAsynchronously);
         Request = request;
         Choice = choice;
+        Passwords = passwords;
         Changed?.Invoke();
         return _pending.Task;
     }
@@ -48,6 +56,7 @@ public sealed class Prompts
         _pending = null;
         Request = null;
         Choice = null;
+        Passwords = null;
         Changed?.Invoke();
         pending?.TrySetResult(text is null ? null : new ChoicePromptResult(text, choice, number));
     }

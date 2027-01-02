@@ -509,8 +509,8 @@ The address and key are kept for your Windows account on this computer.
 
 The application's password and how soon the window locks itself (see [Signing in and locking](#signing-in-and-locking)). Both are kept in the application's data, not just for you.
 
-- **Password**: to change it, type the **Current Password**, then the new one in **New Password** and again in **Confirm Password**, and press **Change Password** (or **Enter**). The boxes empty after each try. If there is no password (after restoring a backup from before passwords, say), there is no Current Password box: type the new one twice and press **Set Password**.
-- **Auto-Lock**: **Lock After (Minutes)** is how long the window waits, with no key press, click, scroll or mouse movement in it, before it locks itself: 1 to 240, or **0** to lock it only when you click **Lock**. Press **Save**, at the foot of the page; it takes effect at once.
+- **Password**: to change it, press **Change Password…**, type the **Current Password**, then the new one in **New Password** and again in **Confirm Password**, and press **OK** (or **Enter**). If a password is refused, the boxes empty for another try. If there is no password (after restoring a backup from before passwords, say), the button is **Set Password…**, and there is no Current Password box.
+- **Lock After (Minutes)** is how long the window waits, with no key press, click, scroll or mouse movement in it, before it locks itself: 1 to 240, or **0** to lock it only when you click **Lock**. Press **Save**, at the foot of the page; it takes effect at once.
 
 ### Backups
 
@@ -530,6 +530,8 @@ Backups of all of the data in the database the application has open: every raw m
 - **Last Proved** says when a backup was last checked by restoring it. Once a week, after the day's automatic backup, the application restores the newest backup it took itself into a scratch copy (a file put in the backups folder manually, or changed since the application wrote it, is never checked this way), counts the raw materials, sub-recipes and products in it, and deletes the copy. Your data is not touched, and nothing changes on the screens. This shows that the backups would bring the data back. If the backup will not restore, a note in amber under **Last Proved** says why. A warning across the top of every screen says so too, until a backup restores. The application tries again the next day. Contact your system administrator.
 - If an automatic backup cannot be taken, a note in amber under **Folder** says why, and the application tries again within the hour. The note stays until one is taken, even if you close the application and open it again. If they keep failing, and the newest backup is three days old or more, a warning across the top of every screen says so until a backup is taken. Contact your system administrator.
 - A file in the folder ending in *.partial* is a backup still being written, or one that was cut short, by a power cut for example. It is not listed, it cannot be restored, and the application deletes one that is left behind after a day.
+The buttons over the list, **Back Up Now** and **Restore from File…**, can always be used. Those under it are for the backup selected in it.
+
 - **Back Up Now** takes a backup immediately.
 - **Copy To…** saves a copy of the backup selected in the list where you choose, such as a USB stick. Do this now and then: backups kept only on this computer are lost with it if it breaks.
 - **Restore** puts the backup selected in the list back, in place of all of the application's data. It asks first, saying when the backup was taken. Then it takes a safety backup of the data as it is, restores the backup, and every screen starts afresh with the restored data. Anything saved since the backup was taken is lost, and so is anything not yet saved on another screen.

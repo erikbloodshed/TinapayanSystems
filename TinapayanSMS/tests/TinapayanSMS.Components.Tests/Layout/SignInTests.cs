@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Rendering;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
+using Tinapayan.Shared.Components.Controls;
 using Tinapayan.Shared.Core.Interfaces;
 using Tinapayan.Shared.Presentation.App;
 using Tinapayan.Shared.Testing.Components;
@@ -182,6 +183,25 @@ public class SignInTests
         appLock.Unlock();
         await layout.WaitForAssertionAsync(() => layout.FindAll("#sign-in-password").Should().BeEmpty());
         window.PrintDialogsClosed.Should().Be(1);
+    }
+
+    [Test]
+    public async Task Locking_the_window_closes_a_question_and_a_password_being_changed()
+    {
+        await using var context = NewContext(new InMemoryAccessSettings());
+        var appLock = context.Services.GetRequiredService<AppLock>();
+        var confirmations = context.Services.GetRequiredService<Confirmations>();
+        var prompts = context.Services.GetRequiredService<Prompts>();
+        appLock.Unlock();
+        var layout = context.Render<MainLayout>();
+        var save = confirmations.AskAboutUnsavedChangesAsync("Save changes to SO-0001?");
+        var password = prompts.ChangePasswordAsync(new PasswordPromptRequest("Change Password", AsksCurrent: true, 6, _ => Task.FromResult(false)));
+
+        await context.Renderer.Dispatcher.InvokeAsync(appLock.Lock);
+
+        await layout.WaitForAssertionAsync(() => prompts.Request.Should().BeNull("it would stay over the sign-in panel"));
+        await password.WaitAsync(TimeSpan.FromSeconds(10));
+        (await save.WaitAsync(TimeSpan.FromSeconds(10))).Should().Be(Tinapayan.Shared.Presentation.Screens.UnsavedChangesAnswer.Cancel);
     }
 
     [Test]

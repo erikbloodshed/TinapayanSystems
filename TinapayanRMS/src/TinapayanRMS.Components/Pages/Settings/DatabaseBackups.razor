@@ -46,11 +46,7 @@
         <h2 class="section-header">Files</h2>
         <div class="button-row">
             <CommandButton Command="State!.BackUpNowCommand" Icon="AppIcon.Save" Label="Back Up Now" Primary="true" />
-            <CommandButton Command="State!.CopyToCommand" Icon="AppIcon.Download" Label="Copy To…" />
-            <CommandButton Command="State!.RestoreCommand" Icon="AppIcon.Restore" Label="Restore" />
             <CommandButton Command="State!.RestoreFromFileCommand" Icon="AppIcon.Upload" Label="Restore from File…" />
-            <CommandButton Command="State!.RestoreAsNewCommand" Icon="AppIcon.Add" Label="Restore as New Database…"
-                           Tooltip="Leaves the open database unchanged" />
         </div>
     </div>
     @if (State!.BusyText is { } busy)
@@ -60,6 +56,13 @@
 
     <div class="table-card-lines form-lines">
         <LineGrid TRow="DatabaseBackupRow" Items="State!.Backups" Columns="Columns" ReadOnly="true" RowHeaders="false" Fills="true" @bind-SelectedItem="State!.SelectedBackup" />
+    </div>
+    @* For the backup picked. *@
+    <div class="button-row form-extra">
+        <CommandButton Command="State!.RestoreCommand" Icon="AppIcon.Restore" Label="Restore" />
+        <CommandButton Command="State!.CopyToCommand" Icon="AppIcon.Download" Label="Copy To…" />
+        <CommandButton Command="State!.RestoreAsNewCommand" Icon="AppIcon.Add" Label="Restore as New Database…"
+                       Tooltip="Leaves the open database unchanged" />
     </div>
 </section>
 
